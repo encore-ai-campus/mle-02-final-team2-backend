@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>
+				%d{HH:mm:ss.SSS} %-5level [%logger{36}] - %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- 전체는 WARN -->
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+    <!-- 내 앱만 DEBUG -->
+    <logger name="com.encore.team2" level="DEBUG"/>
+
+    <!-- SQL -->
+    <logger name="p6spy" level="INFO"/>
+
+	<logger name="org.springframework.web.filter.CommonsRequestLoggingFilter"
+        level="DEBUG"/>
+
+
+    <!-- Spring MVC 요청 -->
+    <logger name="org.springframework.web" level="INFO"/>
+
+</configuration>

@@ -1,0 +1,17 @@
+package com.encore.team2;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+/**
+ * 백엔드 애플리케이션 시작점.
+ *
+ * @since 2026. 12. 30
+ */
+@SpringBootApplication
+public class Team2Application {
+
+    public static void main(String[] args) {
+        SpringApplication.run(Team2Application.class, args);
+    }
+}

@@ -19,3 +19,64 @@ gradle-app.setting
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+
+# ---- 견본에서 가져온 공통 항목 ----
+HELP.md
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### Eclipse / STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+# 비밀 설정, Wallet, 백업, 생성 도구 데이터
+src/main/resources/application-secret.properties
+src/main/resources/application-prod.properties
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sso
+*.jks
+*.keystore
+**/wallet/**
+**/Wallet*/**
+**/cwallet.sso
+**/ewallet.p12
+*.dmp
+*.dump
+*.bak
+*.tmp
+*.log
