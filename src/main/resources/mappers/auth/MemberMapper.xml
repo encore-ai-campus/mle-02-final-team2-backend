@@ -27,15 +27,59 @@
 
     <select id="selectBySub" resultType="com.encore.team2.auth.service.Member">
         /* MemberMapper.selectBySub */
-        SELECT MBR_ID, EML, MBR_NM
+        SELECT MBR_ID, EML, MBR_NM, APRV_STATUS_CD, ROLE_CD
           FROM TEAM2_MBR
          WHERE GOOGLE_SUB_ID = #{sub}
     </select>
 
     <select id="selectById" resultType="com.encore.team2.auth.service.Member">
         /* MemberMapper.selectById */
-        SELECT MBR_ID, EML, MBR_NM
+        SELECT MBR_ID, EML, MBR_NM, APRV_STATUS_CD, ROLE_CD
           FROM TEAM2_MBR
          WHERE MBR_ID = #{mbrId}
     </select>
+
+    <update id="updateAdmin">
+        /* MemberMapper.updateAdmin */
+        UPDATE TEAM2_MBR
+           SET ROLE_CD = 'ADMIN',
+               APRV_STATUS_CD = 'APPROVED',
+               APRV_USER_ID = MBR_ID,
+               APRV_DATE = SYSTIMESTAMP,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = MBR_ID
+         WHERE MBR_ID = #{mbrId}
+           AND (ROLE_CD != 'ADMIN' OR APRV_STATUS_CD != 'APPROVED')
+    </update>
+
+    <update id="updateNotAdmin">
+        /* MemberMapper.updateNotAdmin */
+        UPDATE TEAM2_MBR
+           SET ROLE_CD = 'USER',
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = MBR_ID
+         WHERE MBR_ID = #{mbrId}
+           AND ROLE_CD = 'ADMIN'
+    </update>
+
+    <select id="selectList" resultType="com.encore.team2.admin.service.MemberSummary">
+        /* MemberMapper.selectList */
+        SELECT MBR_ID, EML, MBR_NM, CREATE_DATE, LAST_LGN_AT, APRV_STATUS_CD, ROLE_CD
+          FROM TEAM2_MBR
+        <where>
+            <if test="status != null">APRV_STATUS_CD = #{status}</if>
+        </where>
+         ORDER BY CREATE_DATE DESC, MBR_ID DESC
+    </select>
+
+    <update id="updateApproval">
+        /* MemberMapper.updateApproval */
+        UPDATE TEAM2_MBR
+           SET APRV_STATUS_CD = #{status},
+               APRV_USER_ID = #{adminMbrId},
+               APRV_DATE = SYSTIMESTAMP,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{adminMbrId}
+         WHERE MBR_ID = #{mbrId}
+    </update>
 </mapper>

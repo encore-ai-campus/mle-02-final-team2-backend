@@ -2,6 +2,7 @@ package com.encore.team2.auth.service;
 
 import com.encore.team2.auth.mapper.MemberMapper;
 import com.encore.team2.common.exception.ApiException;
+import com.encore.team2.config.AdminProperties;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -21,8 +22,11 @@ public class AuthService {
 
     private final MemberMapper memberMapper;
 
-    public AuthService(MemberMapper memberMapper) {
+    private final AdminProperties adminProperties;
+
+    public AuthService(MemberMapper memberMapper, AdminProperties adminProperties) {
         this.memberMapper = memberMapper;
+        this.adminProperties = adminProperties;
     }
 
     /**
@@ -41,7 +45,12 @@ public class AuthService {
                 }
             }
         }
-        return memberMapper.selectBySub(user.sub());
+        Member member = memberMapper.selectBySub(user.sub());
+        // 이메일은 구글이 확인한 값만 여기까지 온다 (GoogleTokenVerifier).
+        int changed = adminProperties.contains(user.email())
+                ? memberMapper.updateAdmin(member.mbrId())
+                : memberMapper.updateNotAdmin(member.mbrId());
+        return changed == 0 ? member : memberMapper.selectById(member.mbrId());
     }
 
     /** 토큰의 회원 ID 로 회원을 조회한다. */

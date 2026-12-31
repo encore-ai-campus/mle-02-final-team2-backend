@@ -1,6 +1,8 @@
 package com.encore.team2.auth.mapper;
 
+import com.encore.team2.admin.service.MemberSummary;
 import com.encore.team2.auth.service.Member;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,4 +21,15 @@ public interface MemberMapper {
     Member selectBySub(@Param("sub") String sub);
 
     Member selectById(@Param("mbrId") String mbrId);
+
+    /** 설정의 관리자 계정을 관리자·승인으로 맞춘다. 이미 그 상태면 0 을 반환한다. */
+    int updateAdmin(@Param("mbrId") String mbrId);
+
+    /** 설정에서 빠진 계정의 관리자 권한을 없앤다. */
+    int updateNotAdmin(@Param("mbrId") String mbrId);
+
+    List<MemberSummary> selectList(@Param("status") String status);
+
+    int updateApproval(@Param("mbrId") String mbrId, @Param("status") String status,
+            @Param("adminMbrId") String adminMbrId);
 }

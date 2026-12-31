@@ -48,11 +48,16 @@ public class SecurityConfig {
     private List<String> allowedOrigins;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper, MemberAccess members)
+            throws Exception {
         AuthenticationEntryPoint unauthenticated = (req, res, ex) ->
                 write(res, objectMapper, 401, ApiResponse.error("UNAUTHENTICATED", "로그인이 필요합니다."));
-        AccessDeniedHandler forbidden = (req, res, ex) ->
-                write(res, objectMapper, 403, ApiResponse.error("FORBIDDEN", "접근 권한이 없습니다."));
+        AccessDeniedHandler forbidden = (req, res, ex) -> {
+            Object code = req.getAttribute(MemberAccess.DENIED_CODE);
+            write(res, objectMapper, 403, code == null
+                    ? ApiResponse.error("FORBIDDEN", "접근 권한이 없습니다.")
+                    : ApiResponse.error(code.toString(), "관리자 승인이 필요합니다."));
+        };
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -69,11 +74,18 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         // 로그인: 구글 ID 토큰을 받아 자체 토큰을 발급
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+                        // 승인 대기·거절 회원도 자신의 상태는 확인할 수 있다.
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        // 관리자 회원 관리
+                        .requestMatchers(HttpMethod.GET, "/api/admin/members").access(members.admin())
+                        .requestMatchers(HttpMethod.POST, "/api/admin/members/*/approve",
+                                "/api/admin/members/*/reject").access(members.admin())
+                        // 업무 API 를 추가할 때는 .access(members.approved()) 로 등록한다.
                         // 등록하지 않은 요청: 토큰이 없으면 401, 유효한 토큰이 있어도 403
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .authenticationEntryPoint(unauthenticated)
+                        .accessDeniedHandler(forbidden)
                         .jwt(Customizer.withDefaults()));
 
         return http.build();
