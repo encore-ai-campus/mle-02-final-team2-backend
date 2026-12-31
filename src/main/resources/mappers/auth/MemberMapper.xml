@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.encore.team2.auth.mapper.MemberMapper">
+
+    <update id="updateLogin">
+        /* MemberMapper.updateLogin */
+        UPDATE TEAM2_MBR
+           SET EML = #{email},
+               MBR_NM = #{name,jdbcType=VARCHAR},
+               LAST_LGN_AT = SYSTIMESTAMP,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = MBR_ID
+         WHERE GOOGLE_SUB_ID = #{sub}
+    </update>
+
+    <select id="selectNewMbrId" resultType="string" useCache="false" flushCache="true">
+        /* MemberMapper.selectNewMbrId */
+        SELECT FINAL_TEAM2.FN_GET_BIZ_ID('TEAM2_MBR') FROM DUAL
+    </select>
+
+    <insert id="insertMember">
+        /* MemberMapper.insertMember */
+        INSERT INTO TEAM2_MBR
+               (MBR_ID, GOOGLE_SUB_ID, EML, MBR_NM, LAST_LGN_AT, CREATE_USER_ID, UPDATE_USER_ID)
+        VALUES (#{mbrId}, #{sub}, #{email}, #{name,jdbcType=VARCHAR}, SYSTIMESTAMP, #{mbrId}, #{mbrId})
+    </insert>
+
+    <select id="selectBySub" resultType="com.encore.team2.auth.service.Member">
+        /* MemberMapper.selectBySub */
+        SELECT MBR_ID, EML, MBR_NM
+          FROM TEAM2_MBR
+         WHERE GOOGLE_SUB_ID = #{sub}
+    </select>
+
+    <select id="selectById" resultType="com.encore.team2.auth.service.Member">
+        /* MemberMapper.selectById */
+        SELECT MBR_ID, EML, MBR_NM
+          FROM TEAM2_MBR
+         WHERE MBR_ID = #{mbrId}
+    </select>
+</mapper>
