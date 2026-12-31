@@ -80,6 +80,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/admin/members").access(members.admin())
                         .requestMatchers(HttpMethod.POST, "/api/admin/members/*/approve",
                                 "/api/admin/members/*/reject").access(members.admin())
+                        // 품목분류 질문: 승인된 회원만
+                        .requestMatchers(HttpMethod.POST, "/api/trade/jobs").access(members.approved())
+                        .requestMatchers(HttpMethod.GET, "/api/trade/jobs/*", "/api/trade/sources")
+                        .access(members.approved())
                         // 업무 API 를 추가할 때는 .access(members.approved()) 로 등록한다.
                         // 등록하지 않은 요청: 토큰이 없으면 401, 유효한 토큰이 있어도 403
                         .anyRequest().denyAll())
