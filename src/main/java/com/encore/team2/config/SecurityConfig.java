@@ -1,6 +1,6 @@
 package com.encore.team2.config;
 
-import com.encore.team2.common.response.ErrorResponse;
+import com.encore.team2.common.response.ApiResponse;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -50,9 +50,9 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
         AuthenticationEntryPoint unauthenticated = (req, res, ex) ->
-                write(res, objectMapper, 401, new ErrorResponse("UNAUTHENTICATED", "로그인이 필요합니다."));
+                write(res, objectMapper, 401, ApiResponse.error("UNAUTHENTICATED", "로그인이 필요합니다."));
         AccessDeniedHandler forbidden = (req, res, ex) ->
-                write(res, objectMapper, 403, new ErrorResponse("FORBIDDEN", "접근 권한이 없습니다."));
+                write(res, objectMapper, 403, ApiResponse.error("FORBIDDEN", "접근 권한이 없습니다."));
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -112,6 +112,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
+        configuration.setExposedHeaders(List.of(RequestIdFilter.HEADER));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -119,7 +120,7 @@ public class SecurityConfig {
         return source;
     }
 
-    private static void write(HttpServletResponse res, ObjectMapper mapper, int status, ErrorResponse body)
+    private static void write(HttpServletResponse res, ObjectMapper mapper, int status, ApiResponse<Void> body)
             throws IOException {
         res.setStatus(status);
         res.setContentType("application/json;charset=UTF-8");

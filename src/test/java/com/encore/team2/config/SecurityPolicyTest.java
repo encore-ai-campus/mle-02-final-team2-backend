@@ -1,9 +1,11 @@
 package com.encore.team2.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,13 +22,17 @@ class SecurityPolicyTest {
 
     @Test
     void healthIsPublic() throws Exception {
-        mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.requestId").doesNotExist());
     }
 
     @Test
     void unregisteredPathRequiresLogin() throws Exception {
         mvc.perform(get("/api/unknown")).andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+                .andExpect(jsonPath("$.status").value("ERROR"))
+                .andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"))
+                .andExpect(result -> assertEquals(result.getResponse().getHeader("X-Request-Id"),
+                        JsonPath.read(result.getResponse().getContentAsString(), "$.requestId")));
     }
 
     @Test

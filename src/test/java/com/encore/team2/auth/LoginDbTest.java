@@ -43,15 +43,15 @@ class LoginDbTest {
         when(googleTokenVerifier.verify("second")).thenReturn(new GoogleUser("db-test-sub", "b@example.com", "이름"));
 
         String first = login("first");
-        String mbrId = JsonPath.read(first, "$.member.mbrId");
+        String mbrId = JsonPath.read(first, "$.data.member.mbrId");
         String second = login("second");
 
-        String token = JsonPath.read(second, "$.accessToken");
+        String token = JsonPath.read(second, "$.data.accessToken");
         mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.mbrId").value(mbrId))
-                .andExpect(jsonPath("$.eml").value("b@example.com"))
-                .andExpect(jsonPath("$.mbrNm").value("이름"));
+                .andExpect(jsonPath("$.data.mbrId").value(mbrId))
+                .andExpect(jsonPath("$.data.eml").value("b@example.com"))
+                .andExpect(jsonPath("$.data.mbrNm").value("이름"));
     }
 
     private String login(String idToken) throws Exception {
