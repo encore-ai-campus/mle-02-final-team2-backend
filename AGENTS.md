@@ -104,13 +104,13 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 
 ### 현재 상태 (2026-12-31)
 
-- 구글 로그인 API, 자체 JWT, `TEAM2_MBR`: `feature/google-auth-oracle` PR 이 열려 있고 **아직 병합 전**이다. 위 인증 구조는 병합 후 기준이다.
-- DB 객체(`TEAM2_MBR`, `SEQ_TEAM2_MBR`, `FN_GET_BIZ_ID`)는 만들어져 있다.
-- 로컬에서 로그인과 회원 생성을 확인했다. 운영 서버는 이전 버전이다.
+- 구글 로그인(백엔드 방식) 전환을 운영에 배포했고, 운영에서 로그인·로그아웃을 확인했다. 위 인증 구조가 현재 구조다.
+- 운영 서버는 `db` 프로파일로 실행 중이며 Oracle 에 연결된다.
+- 배포는 수동이다. PC 에서 `./gradlew build` 한 jar 를 올리고, 기존 jar 와 설정을 백업한 뒤 서비스를 재시작한다. 접속 정보와 비밀 설정은 담당자가 관리하며 저장소에 적지 않는다.
+- 배포 후 `GET /api/health` 가 `UP` 인지, `POST /api/auth/google` 에 잘못된 토큰을 보내면 401 `INVALID_GOOGLE_TOKEN` 인지 확인한다.
+- DB 객체: `TEAM2_MBR`, `SEQ_TEAM2_MBR`, `FN_GET_BIZ_ID`.
 
 ### 다음 할 일
 
-1. PR 병합 후 운영 서버에 JWT secret, `db` 프로파일 접속 정보, Oracle Wallet 설정하고 재배포
-2. 운영 `POST /api/auth/google` 에 잘못된 토큰을 보내 401 `INVALID_GOOGLE_TOKEN` 확인 후 프론트 PR 병합
-3. 배포 절차 문서화
-4. 리프레시 토큰 검토
+1. 리프레시 토큰 검토
+2. 운영용 DB 계정 분리 검토
