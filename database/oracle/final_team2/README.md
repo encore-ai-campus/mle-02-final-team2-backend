@@ -1,6 +1,6 @@
 # FINAL_TEAM2 Oracle 스키마
 
-`01` 은 ADMIN, `02` ~ `06` 은 ACADEMY_USER 가 번호 순서로 실행한다. 비밀 값은 이 폴더에 적지 않는다.
+`01` 과 `05` 는 ADMIN, `02` ~ `04` 와 `06` 은 ACADEMY_USER 가 번호 순서로 실행한다. 비밀 값은 이 폴더에 적지 않는다.
 
 ## TEAM2_MBR (회원 정보)
 
@@ -31,5 +31,15 @@
 | EMAIL | EML |
 | SUBJECT | SUB |
 | APPROVAL | APRV |
+| CONSULTATION | CNSL |
+| EVALUATION | EVAL |
+| ENGINE | ENGN |
+| QUESTION | QSTN |
+| ANSWER | ANS |
+| CHOICE | CHC |
+| RESPONSE | RESP |
+| CORRECT | CRCT |
+
+`STATUS`, `ROLE`, `LLM` 은 그대로 쓴다.
 
 `GOOGLE`, `LAST`, `AT` 은 줄이지 않는다. 관리 컬럼 4개는 설계 가이드의 고정 이름을 쓴다.
