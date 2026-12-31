@@ -25,6 +25,6 @@ JDK 17 이 필요하다.
 
 토큰 유효 시간은 1시간(`app.security.jwt.ttl`)이고 리프레시 토큰은 없다. 서버는 발급한 토큰을 폐기하지 않는다.
 
-- 오류 응답은 `{"code": "...", "message": "..."}` 형식이고, 성공 응답은 데이터를 그대로 반환한다.
+- 응답은 `{"requestId", "status": "SUCCESS|ERROR", "data", "error": {"code", "message"}}` 형식이다. `/api/health` 만 감싸지 않는다. 컨트롤러는 데이터만 반환한다. 요청 ID 는 응답 헤더 `X-Request-Id` 와 로그에도 남는다.
 - 새 API 는 `SecurityConfig` 에 Method 와 경로를 등록해야 호출할 수 있다.
 - 주석 규칙: [docs/COMMENT_GUIDE.md](docs/COMMENT_GUIDE.md)

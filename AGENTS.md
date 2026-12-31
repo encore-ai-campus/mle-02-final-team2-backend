@@ -19,7 +19,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 - 비밀 설정은 `<사용자 홈>/.final-team2/application-secret.properties` 에 둔다 (`src/main/resources/application-secret.properties.sample` 참고). DB 를 쓰려면 `db` 프로파일이 필요하다.
 - 새 API 는 `SecurityConfig` 에 Method 와 경로를 등록해야 호출된다. 등록하지 않은 요청은 차단된다.
 - 클래스 이름이 `*Service` 이고 메서드 이름이 `insert/update/delete/modify/upsert/sync*` 이면 쓰기 트랜잭션, `select/get/find/search*` 이면 읽기 전용이 적용된다.
-- 오류 응답은 `{"code": "...", "message": "..."}`, 성공 응답은 데이터를 그대로 반환한다.
+- 응답은 `{"requestId", "status": "SUCCESS|ERROR", "data", "error": {"code", "message"}}` 형식이다. `/api/health` 만 감싸지 않는다. 컨트롤러는 데이터만 반환한다. 요청 ID 는 응답 헤더 `X-Request-Id` 와 로그에도 남는다.
 
 ## 배포 구조 (2026-12-31 확인)
 
