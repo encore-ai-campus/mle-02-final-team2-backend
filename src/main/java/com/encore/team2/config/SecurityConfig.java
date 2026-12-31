@@ -12,11 +12,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
@@ -28,8 +27,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.CorsUtils;
@@ -46,15 +43,6 @@ import tools.jackson.databind.ObjectMapper;
 public class SecurityConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
-
-    @Value("${app.security.jwt.jwk-set-uri:}")
-    private String jwkSetUri;
-
-    @Value("${app.security.jwt.issuer:}")
-    private String issuer;
-
-    @Value("${app.security.jwt.audience:}")
-    private String audience;
 
     @Value("${app.cors.allowed-origins}")
     private List<String> allowedOrigins;
@@ -79,6 +67,9 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // 공개 API: 서버 상태 확인
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                        // 로그인: 구글 ID 토큰을 받아 자체 토큰을 발급
+                        .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         // 등록하지 않은 요청: 토큰이 없으면 401, 유효한 토큰이 있어도 403
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
@@ -89,32 +80,27 @@ public class SecurityConfig {
     }
 
     /**
-     * JWT 검증기. JWK 주소와 발급자가 설정되지 않았으면 모든 토큰을 거부한다.
+     * 자체 토큰 검증기. 서명 키가 없거나 짧으면 모든 토큰을 거부한다.
      */
     @Bean
-    JwtDecoder jwtDecoder() {
-        if (!StringUtils.hasText(jwkSetUri) || !StringUtils.hasText(issuer) || !StringUtils.hasText(audience)) {
-            log.warn("JWT 설정이 비어 있어 모든 토큰을 거부합니다. app.security.jwt.* 를 설정하세요.");
+    JwtDecoder jwtDecoder(JwtProperties properties) {
+        if (!properties.isConfigured()) {
+            log.warn("JWT 서명 키가 없거나 32바이트보다 짧아 모든 토큰을 거부합니다. app.security.jwt.secret 을 설정하세요.");
             return token -> {
                 throw new BadJwtException("JWT is not configured");
             };
         }
 
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(3000); // 3초
-        requestFactory.setReadTimeout(3000);    // 3초
-
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
-                .jwsAlgorithm(SignatureAlgorithm.ES256)
-                .restOperations(new RestTemplate(requestFactory))
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(properties.key())
+                .macAlgorithm(MacAlgorithm.HS256)
                 .build();
 
         // 기본 시간 검증은 exp 가 없는 토큰을 통과시키므로 exp 존재를 별도로 요구한다.
         decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
                 new JwtClaimValidator<Object>(JwtClaimNames.EXP, Objects::nonNull),
                 new JwtClaimValidator<String>(JwtClaimNames.SUB, s -> s != null && !s.isBlank()),
-                new JwtIssuerValidator(issuer),
-                new JwtAudienceValidator(audience)));
+                new JwtIssuerValidator(JwtProperties.ISSUER),
+                new JwtAudienceValidator(JwtProperties.AUDIENCE)));
 
         return decoder;
     }
