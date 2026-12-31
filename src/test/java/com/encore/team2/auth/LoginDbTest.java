@@ -25,7 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
  * TEAM2_DB_TEST=true 와 SPRING_DATASOURCE_* 환경 변수가 있을 때만 실행한다. 구글 검증만 대신한다.
  */
 @EnabledIfEnvironmentVariable(named = "TEAM2_DB_TEST", matches = "true")
-@SpringBootTest(properties = {"app.secret-file=none", "app.security.jwt.secret=" + TokenTest.SECRET})
+@SpringBootTest(properties = {"app.secret-file=none", "app.security.jwt.secret=" + TokenTest.SECRET,
+        "app.admin.emails=db-test-admin@example.com"})
 @ActiveProfiles("db")
 @AutoConfigureMockMvc
 @Transactional
@@ -52,6 +53,34 @@ class LoginDbTest {
                 .andExpect(jsonPath("$.data.mbrId").value(mbrId))
                 .andExpect(jsonPath("$.data.eml").value("b@example.com"))
                 .andExpect(jsonPath("$.data.mbrNm").value("이름"));
+    }
+
+    @Test
+    void newMemberWaitsUntilAdminApproves() throws Exception {
+        when(googleTokenVerifier.verify("admin"))
+                .thenReturn(new GoogleUser("db-test-admin", "db-test-admin@example.com", "관리자"));
+        when(googleTokenVerifier.verify("user"))
+                .thenReturn(new GoogleUser("db-test-user", "c@example.com", "회원"));
+        String admin = login("admin");
+        String user = login("user");
+        String adminToken = "Bearer " + JsonPath.<String>read(admin, "$.data.accessToken");
+        String userToken = "Bearer " + JsonPath.<String>read(user, "$.data.accessToken");
+        String userId = JsonPath.read(user, "$.data.member.mbrId");
+
+        mvc.perform(get("/api/admin/members").header("Authorization", userToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("APPROVAL_PENDING"));
+        mvc.perform(get("/api/admin/members?status=PENDING").header("Authorization", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.mbrId=='" + userId + "')].createDate").isNotEmpty());
+        mvc.perform(post("/api/admin/members/" + userId + "/approve").header("Authorization", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.aprvStatusCd").value("APPROVED"));
+        mvc.perform(get("/api/admin/members").header("Authorization", userToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+        mvc.perform(post("/api/admin/members/" + userId + "/reject").header("Authorization", adminToken))
+                .andExpect(jsonPath("$.data.aprvStatusCd").value("REJECTED"));
     }
 
     private String login(String idToken) throws Exception {
