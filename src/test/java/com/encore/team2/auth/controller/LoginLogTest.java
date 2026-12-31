@@ -30,7 +30,7 @@ class LoginLogTest {
     @Test
     void successLogHidesTokenAndEmail(CapturedOutput output) {
         when(verifier.verify("google-secret-token")).thenReturn(user);
-        when(service.syncMember(user)).thenReturn(new Member("20261231_000001", "someone@example.com", "이름"));
+        when(service.syncMember(user)).thenReturn(new Member("20261231_000001", "someone@example.com", "이름", Member.APPROVED, Member.USER));
         when(issuer.issue("20261231_000001")).thenReturn("issued-secret-token");
 
         controller.login(new AuthController.LoginRequest("google-secret-token"));
