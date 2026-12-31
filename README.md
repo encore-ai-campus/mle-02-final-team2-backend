@@ -12,6 +12,7 @@ JDK 17 이 필요하다.
 ```
 
 - 확인: `GET http://localhost:8080/api/health`
+- 이클립스(STS)로 가져온 뒤 **Gradle > Refresh Gradle Project** 를 반드시 실행한다.
 - 비밀 설정: `src/main/resources/application-secret.properties.sample` 을 `<사용자 홈>/.final-team2/application-secret.properties` 로 복사해 채운다. 없으면 DB 없이 뜨고 모든 토큰을 거부한다.
 - 로그인에는 `db` 프로파일(DB 접속 정보)과 `app.security.jwt.secret` 이 필요하다. `db` 프로파일이 없으면 로그인 API 는 만들어지지 않는다.
 - DB 객체: [database/oracle/final_team2/](database/oracle/final_team2/README.md)

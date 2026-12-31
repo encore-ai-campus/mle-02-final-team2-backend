@@ -81,6 +81,10 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 
 이 프로젝트에서 새로 쓴 약어: MEMBER=`MBR`, LOGIN=`LGN`, EMAIL=`EML`, SUBJECT=`SUB`, APPROVAL=`APRV`, CONSULTATION=`CNSL`, EVALUATION=`EVAL`, ENGINE=`ENGN`, QUESTION=`QSTN`, ANSWER=`ANS`, CHOICE=`CHC`, RESPONSE=`RESP`, CORRECT=`CRCT` (`STATUS`, `ROLE`, `LLM` 은 그대로)
 
+## 코드 규칙
+
+- `@RequestParam`, `@PathVariable` 은 항상 이름을 명시한다 (이클립스 `-parameters` 의존 금지).
+
 ## 주석 가이드
 
 전체 규칙은 [docs/COMMENT_GUIDE.md](docs/COMMENT_GUIDE.md) 를 따른다. 주석은 한글로 쓰고 비밀값과 개인정보는 적지 않는다.

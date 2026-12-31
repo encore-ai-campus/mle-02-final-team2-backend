@@ -29,17 +29,17 @@ public class AdminMemberController {
     }
 
     @GetMapping("/api/admin/members")
-    public List<MemberSummary> members(@RequestParam(required = false) String status) {
+    public List<MemberSummary> members(@RequestParam(name = "status", required = false) String status) {
         return service.selectMembers(status);
     }
 
     @PostMapping("/api/admin/members/{mbrId}/approve")
-    public Member approve(@PathVariable String mbrId, @AuthenticationPrincipal Jwt jwt) {
+    public Member approve(@PathVariable("mbrId") String mbrId, @AuthenticationPrincipal Jwt jwt) {
         return service.updateApproval(mbrId, Member.APPROVED, jwt.getSubject());
     }
 
     @PostMapping("/api/admin/members/{mbrId}/reject")
-    public Member reject(@PathVariable String mbrId, @AuthenticationPrincipal Jwt jwt) {
+    public Member reject(@PathVariable("mbrId") String mbrId, @AuthenticationPrincipal Jwt jwt) {
         return service.updateApproval(mbrId, Member.REJECTED, jwt.getSubject());
     }
 }
