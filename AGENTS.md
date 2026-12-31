@@ -6,11 +6,11 @@
 
 MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아직 정해지지 않았고, 공통 뼈대와 로그인을 만들고 있다.
 
-| 저장소 | 역할 | 로컬 경로 |
-|---|---|---|
-| mle-02-final-team2-frontend | 화면 (Vue.js) | `C:\mle-02-final-team2\mle-02-final-team2-frontend` |
-| mle-02-final-team2-backend | API, 인증, DB (Spring Boot) | `C:\mle-02-final-team2\mle-02-final-team2-backend` |
-| mle-02-final-team2-fastapi | AI 서버 (FastAPI). 백엔드가 중계해 호출한다 | `C:\mle-02-final-team2\mle-02-final-team2-fastapi` |
+| 저장소 | 역할 |
+|---|---|
+| mle-02-final-team2-frontend | 화면 (Vue.js) |
+| mle-02-final-team2-backend | API, 인증, DB (Spring Boot) |
+| mle-02-final-team2-fastapi | AI 서버 (FastAPI). 백엔드가 중계해 호출한다 |
 
 ## 기술 구성과 로컬 실행
 
@@ -20,18 +20,6 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 - 새 API 는 `SecurityConfig` 에 Method 와 경로를 등록해야 호출된다. 등록하지 않은 요청은 차단된다.
 - 클래스 이름이 `*Service` 이고 메서드 이름이 `insert/update/delete/modify/upsert/sync*` 이면 쓰기 트랜잭션, `select/get/find/search*` 이면 읽기 전용이 적용된다.
 - 응답은 `{"requestId", "status": "SUCCESS|ERROR", "data", "error": {"code", "message"}}` 형식이다. `/api/health` 만 감싸지 않는다. 컨트롤러는 데이터만 반환한다. 요청 ID 는 응답 헤더 `X-Request-Id` 와 로그에도 남는다.
-
-## 배포 구조 (2026-12-31 확인)
-
-```text
-팀 저장소 main ──(배포용 포크가 주기적으로 동기화)──> 포크 main ──> Cloudflare Pages ──> https://team2.nyangdrip.com
-브라우저 ──> https://api.nyangdrip.com (Cloudflare 프록시) ──> 백엔드 서버(Spring Boot)
-```
-
-- **프론트 `main` 에 병합하면 운영에 자동 배포된다.** 백엔드 변경이 필요한 화면은 백엔드를 먼저 배포한다.
-- Pages: 프로젝트 `mle-02-final-team2-frontend`, 빌드 `npm run build`, 출력 `dist`
-- 백엔드는 별도 서버에서 실행한다 (Cloudflare Tunnel 을 쓰지 않는다). 저장소에 자동 배포 설정이 없다.
-- FastAPI 는 외부에 노출돼 있지 않다.
 
 ## 인증 구조
 
@@ -79,7 +67,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 | DESCRIPTION | DESC | IDENTIFIER | ID |
 | SEQUENCE | SEQ | | |
 
-이 프로젝트에서 새로 쓴 약어: MEMBER=`MBR`, LOGIN=`LGN`, EMAIL=`EML`, SUBJECT=`SUB`, APPROVAL=`APRV`, CONSULTATION=`CNSL`, EVALUATION=`EVAL`, ENGINE=`ENGN`, QUESTION=`QSTN`, ANSWER=`ANS`, CHOICE=`CHC`, RESPONSE=`RESP`, CORRECT=`CRCT` (`STATUS`, `ROLE`, `LLM` 은 그대로)
+이 프로젝트에서 새로 쓴 약어: MEMBER=`MBR`, LOGIN=`LGN`, EMAIL=`EML`, SUBJECT=`SUB`, APPROVAL=`APRV`, CONSULTATION=`CNSL`, EVALUATION=`EVAL`, ENGINE=`ENGN`, QUESTION=`QSTN`, ANSWER=`ANS`, CHOICE=`CHC`, RESPONSE=`RESP`, CORRECT=`CRCT`, EMBEDDING=`EMBD`, SEARCH=`SRCH`, TEXT=`TXT`, CREATE=`CRT`, UPDATE=`UPD`, DATETIME=`DT` (`STATUS`, `ROLE`, `LLM` 은 그대로)
 
 ## 코드 규칙
 
@@ -101,21 +89,4 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 - 테이블이 필요하면 설계와 DDL 확인이 코드보다 먼저다.
 - 배포와 클라우드 설정 변경은 담당자 확인 후에 한다.
 - 확인하지 않은 것을 완료로 적지 않는다.
-
-## 인계 메모
-
-**작업이 끝날 때마다 이 절을 갱신한다.**
-
-### 현재 상태 (2026-12-31)
-
-- 구글 로그인(백엔드 방식) 전환을 운영에 배포했고, 운영에서 로그인·로그아웃을 확인했다. 위 인증 구조가 현재 구조다.
-- 운영 서버는 `db` 프로파일로 실행 중이며 Oracle 에 연결된다.
-- 배포는 수동이다. PC 에서 `./gradlew build` 한 jar 를 올리고, 기존 jar 와 설정을 백업한 뒤 서비스를 재시작한다. 접속 정보와 비밀 설정은 담당자가 관리하며 저장소에 적지 않는다.
-- 배포 후 `GET /api/health` 가 `UP` 인지, `POST /api/auth/google` 에 잘못된 토큰을 보내면 401 `INVALID_GOOGLE_TOKEN` 인지 확인한다.
-- DB 객체: `TEAM2_MBR`, `SEQ_TEAM2_MBR`, `FN_GET_BIZ_ID`.
-- 회원 승인 기능은 PR 단계다. 운영에 배포하려면 `05_alter_member_approval.sql` 실행, 서버 비밀 설정의 `app.admin.emails` 추가, 백엔드 배포, 프론트 배포 순서를 지킨다.
-
-### 다음 할 일
-
-1. 리프레시 토큰 검토
-2. 운영용 DB 계정 분리 검토
+- 프론트 `main` 에 병합하면 운영에 자동 배포된다. 백엔드 변경이 필요한 화면은 백엔드를 먼저 배포한다.
