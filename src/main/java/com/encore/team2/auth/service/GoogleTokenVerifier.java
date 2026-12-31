@@ -37,6 +37,13 @@ public class GoogleTokenVerifier {
                 : null;
     }
 
+    /** 구글 공개 키를 미리 받아 둔다. 받은 키는 검증기가 유효 기간 동안 다시 쓴다. */
+    public void loadPublicKeys() throws GeneralSecurityException, IOException {
+        if (verifier != null) {
+            verifier.getPublicKeysManager().getPublicKeys();
+        }
+    }
+
     /** 검증에 성공하면 사용자 정보를 반환하고, 실패하면 401 을 던진다. */
     public GoogleUser verify(String idToken) {
         if (verifier == null) {
