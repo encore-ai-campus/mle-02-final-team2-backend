@@ -1,12 +1,15 @@
 # FINAL_TEAM2 Oracle 스키마
 
-`01` 은 ADMIN, `02` ~ `04` 는 ACADEMY_USER 가 번호 순서로 실행한다. 비밀 값은 이 폴더에 적지 않는다.
+`01` 은 ADMIN, `02` ~ `06` 은 ACADEMY_USER 가 번호 순서로 실행한다. 비밀 값은 이 폴더에 적지 않는다.
 
 ## TEAM2_MBR (회원 정보)
 
 - 한 행: 구글 계정 하나의 회원. PK `MBR_ID` 는 대리키이며 이후 자식 테이블이 승계한다.
 - `GOOGLE_SUB_ID` 는 구글 ID 토큰의 `sub`. 회원을 찾는 기준이며 UNIQUE 다. 이메일은 바뀔 수 있어 식별에 쓰지 않는다.
 - 물리 FK 는 없다. 현재 자식 테이블도 없다.
+- `APRV_STATUS_CD`: `PENDING`, `APPROVED`, `REJECTED`. `ROLE_CD`: `ADMIN`, `USER`. `APRV_USER_ID` 는 처리한 관리자의 `MBR_ID` 다. 업무용 CHECK 는 두지 않고 애플리케이션이 검증한다.
+- `05` 를 실행하기 전에는 회원 승인 기능이 들어간 애플리케이션이 로그인에 실패한다. DDL 을 먼저 실행하고 배포한다.
+- `06` 은 로그인 전에 관리자를 지정해야 할 때만 쓴다. 평소에는 `app.admin.emails` 로 충분하다.
 
 ## 업무 ID
 
@@ -27,5 +30,6 @@
 | LOGIN | LGN |
 | EMAIL | EML |
 | SUBJECT | SUB |
+| APPROVAL | APRV |
 
 `GOOGLE`, `LAST`, `AT` 은 줄이지 않는다. 관리 컬럼 4개는 설계 가이드의 고정 이름을 쓴다.

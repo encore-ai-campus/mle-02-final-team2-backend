@@ -79,7 +79,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 | DESCRIPTION | DESC | IDENTIFIER | ID |
 | SEQUENCE | SEQ | | |
 
-이 프로젝트에서 새로 쓴 약어: MEMBER=`MBR`, LOGIN=`LGN`, EMAIL=`EML`, SUBJECT=`SUB`
+이 프로젝트에서 새로 쓴 약어: MEMBER=`MBR`, LOGIN=`LGN`, EMAIL=`EML`, SUBJECT=`SUB`, APPROVAL=`APRV`
 
 ## 주석 가이드
 
@@ -109,6 +109,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 - 배포는 수동이다. PC 에서 `./gradlew build` 한 jar 를 올리고, 기존 jar 와 설정을 백업한 뒤 서비스를 재시작한다. 접속 정보와 비밀 설정은 담당자가 관리하며 저장소에 적지 않는다.
 - 배포 후 `GET /api/health` 가 `UP` 인지, `POST /api/auth/google` 에 잘못된 토큰을 보내면 401 `INVALID_GOOGLE_TOKEN` 인지 확인한다.
 - DB 객체: `TEAM2_MBR`, `SEQ_TEAM2_MBR`, `FN_GET_BIZ_ID`.
+- 회원 승인 기능은 PR 단계다. 운영에 배포하려면 `05_alter_member_approval.sql` 실행, 서버 비밀 설정의 `app.admin.emails` 추가, 백엔드 배포, 프론트 배포 순서를 지킨다.
 
 ### 다음 할 일
 
