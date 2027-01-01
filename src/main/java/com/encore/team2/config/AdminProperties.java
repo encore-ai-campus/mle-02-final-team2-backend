@@ -21,6 +21,7 @@ public record AdminProperties(List<String> emails) {
                 .toList();
     }
 
+    /** 관리자 이메일인지. 대소문자와 앞뒤 공백은 무시한다. */
     public boolean contains(String email) {
         return email != null && emails.contains(email.trim().toLowerCase(Locale.ROOT));
     }

@@ -16,6 +16,7 @@ import javax.crypto.spec.SecretKeySpec;
 public final class Totp {
 
     private static final String BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    // 코드 하나가 유효한 시간(초)
     private static final int STEP_SECONDS = 30;
     // 휴대폰 시계 차이를 앞뒤 한 구간까지 허용한다.
     private static final int WINDOW = 1;
@@ -35,6 +36,7 @@ public final class Totp {
         return OptionalLong.empty();
     }
 
+    /** 한 시간 구간의 6자리 코드 (RFC 4226 의 잘라 내기 방식) */
     static String code(byte[] secret, long step) {
         try {
             Mac mac = Mac.getInstance("HmacSHA1");

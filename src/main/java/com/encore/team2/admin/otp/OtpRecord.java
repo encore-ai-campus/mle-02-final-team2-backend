@@ -8,6 +8,7 @@ package com.encore.team2.admin.otp;
  */
 public record OtpRecord(int otpNo, String otpStatusCd, String scrtEncTxt, Long lastStepNo, int failCnt, int locked) {
 
+    // 상태 값. 폐기(REVOKED) 행은 조회에서 제외하므로 상수가 없다.
     public static final String PENDING = "PENDING";
     public static final String ACTIVE = "ACTIVE";
 }

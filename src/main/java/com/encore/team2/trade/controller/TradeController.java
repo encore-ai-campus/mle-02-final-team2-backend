@@ -32,6 +32,7 @@ public class TradeController {
         this.service = service;
     }
 
+    /** POST /api/trade/jobs. 질문을 접수하고 작업 ID 를 돌려준다(202). 값이 틀리면 400. */
     @PostMapping("/api/trade/jobs")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public TradeJobAccepted submit(@RequestBody TradeJobRequest request, @AuthenticationPrincipal Jwt jwt) {
@@ -41,16 +42,19 @@ public class TradeController {
         return service.submit(request, jwt.getSubject(), requestId());
     }
 
+    /** GET /api/trade/jobs/{jobId}. 본인 작업의 상태와 결과 */
     @GetMapping("/api/trade/jobs/{jobId}")
     public TradeJobView job(@PathVariable("jobId") String jobId, @AuthenticationPrincipal Jwt jwt) {
         return service.status(jobId, jwt.getSubject(), requestId());
     }
 
+    /** GET /api/trade/sources. 근거 자료의 출처와 이용 조건 */
     @GetMapping("/api/trade/sources")
     public JsonNode sources(@AuthenticationPrincipal Jwt jwt) {
         return service.sources(jwt.getSubject(), requestId());
     }
 
+    /** AI 서버 로그와 맞출 수 있게 넘기는 요청 ID */
     private static String requestId() {
         return MDC.get(ApiResponse.REQUEST_ID_KEY);
     }

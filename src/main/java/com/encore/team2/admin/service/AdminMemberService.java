@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 @Profile("db")
 public class AdminMemberService {
 
+    // 목록 조회에서 받는 상태 값
     private static final Set<String> STATUSES = Set.of(Member.PENDING, Member.APPROVED, Member.REJECTED);
 
     private final MemberMapper memberMapper;

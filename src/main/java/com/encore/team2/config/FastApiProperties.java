@@ -32,6 +32,7 @@ public record FastApiProperties(URI baseUrl, String internalToken, Duration conn
         }
     }
 
+    /** 내부 토큰이 설정됐는지 */
     public boolean hasToken() {
         return StringUtils.hasText(internalToken);
     }

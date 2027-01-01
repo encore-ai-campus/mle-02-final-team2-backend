@@ -25,6 +25,7 @@ public class OtpProperties {
         this.verifiedTtl = verifiedTtl;
     }
 
+    /** Base64 가 아니면 빈 배열. 기동은 계속하고 OTP 기능만 닫는다. */
     private static byte[] decode(String value) {
         try {
             return Base64.getDecoder().decode(value.trim());
@@ -33,10 +34,12 @@ public class OtpProperties {
         }
     }
 
+    /** 암호화 키가 32바이트인지 */
     public boolean isConfigured() {
         return key.length == KEY_BYTES;
     }
 
+    /** 암호화 키의 복사본 */
     public byte[] key() {
         return key.clone();
     }

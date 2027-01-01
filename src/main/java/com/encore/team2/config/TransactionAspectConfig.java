@@ -31,6 +31,7 @@ public class TransactionAspectConfig {
         this.transactionManager = transactionManager;
     }
 
+    /** 메서드 이름 접두어별 트랜잭션 속성 */
     @Bean
     public TransactionInterceptor txAdvice() {
         // 1. 쓰기 트랜잭션 설정 (CUD: 데이터 변경용)
@@ -66,6 +67,7 @@ public class TransactionAspectConfig {
         return new TransactionInterceptor(transactionManager, txSource);
     }
 
+    /** service 패키지의 *Service 에 트랜잭션을 건다. */
     @Bean
     public Advisor txAdviceAdvisor() {
         AspectJExpressionPointcut pointcut = new AspectJExpressionPointcut();

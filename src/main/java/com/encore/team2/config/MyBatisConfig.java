@@ -23,7 +23,7 @@ public class MyBatisConfig {
             
         	@Override
         	public boolean hasWrapperFor(Object object) {
-        	    // 💡 중요: object가 null이 아니고, Map 계열(HashMap, LinkedHashMap 등)이면 
+        	    // object가 null이 아니고, Map 계열(HashMap, LinkedHashMap 등)이면 
         	    // MyBatis 래퍼(MapWrapper)가 이미 씌워진 게 아닐 때 무조건 가로챕니다!
         	    return object != null && object instanceof Map && !(object instanceof MapWrapper);
         	}
@@ -34,7 +34,7 @@ public class MyBatisConfig {
                     
                     @Override
                     public String findProperty(String name, boolean useCamelCaseMapping) {
-                        // 💡 application.properties 의 map-underscore-to-camel-case=true 설정을 인식합니다.
+                        // application.properties 의 map-underscore-to-camel-case=true 설정을 인식합니다.
                         if (useCamelCaseMapping) {
                             StringBuilder sb = new StringBuilder();
                             boolean nextUpper = false;

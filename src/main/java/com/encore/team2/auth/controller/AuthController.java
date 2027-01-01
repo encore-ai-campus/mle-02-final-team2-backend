@@ -41,9 +41,11 @@ public class AuthController {
         this.tokenIssuer = tokenIssuer;
     }
 
+    /** 구글 ID 토큰 */
     record LoginRequest(String idToken) {
     }
 
+    /** 자체 토큰, 유효 시간(초), 회원 정보 */
     record LoginResponse(String accessToken, long expiresIn, Member member) {
     }
 
@@ -76,10 +78,12 @@ public class AuthController {
         }
     }
 
+    /** started(nanoTime) 부터 지난 밀리초 */
     private static long elapsedMs(long started) {
         return (System.nanoTime() - started) / 1_000_000;
     }
 
+    /** 로그에 남길 이메일. 앞부분 일부만 남기고 *** 를 붙인다. */
     static String maskEmail(String email) {
         if (email == null) {
             return "-";

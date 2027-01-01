@@ -51,19 +51,24 @@ public class AdminOtpController {
         this.properties = properties;
     }
 
+    /** OTP 6자리 또는 복구 코드 */
     record CodeRequest(String code) {
     }
 
+    /** registered: 사용 중인 OTP 가 있는지, verified: 지금 토큰이 그 OTP 로 확인됐는지 */
     record StatusResponse(boolean registered, boolean verified) {
     }
 
+    /** 인증 앱에 넣을 Base32 비밀키와 QR 로 만들 otpauth 주소 */
     record SetupResponse(String secret, String otpauthUri) {
     }
 
+    /** OTP 를 확인한 새 토큰. recoveryCodes 는 등록할 때만 채우고 다시 보여 주지 않는다. */
     record TokenResponse(String accessToken, long expiresIn, Member member, List<String> recoveryCodes,
             int recoveryRemaining) {
     }
 
+    /** GET /api/admin/otp. OTP 등록·확인 여부를 돌려준다. */
     @GetMapping("/api/admin/otp")
     public StatusResponse status(@AuthenticationPrincipal Jwt jwt) {
         requireKey();
@@ -71,6 +76,7 @@ public class AdminOtpController {
         return new StatusResponse(active != null, members.otpVerified(jwt, active));
     }
 
+    /** POST /api/admin/otp/setup. 등록을 시작하고 비밀키를 돌려준다. 이미 등록했으면 409. */
     @PostMapping("/api/admin/otp/setup")
     public SetupResponse setup(@AuthenticationPrincipal Jwt jwt) {
         requireKey();
@@ -81,6 +87,7 @@ public class AdminOtpController {
         return new SetupResponse(secret, uri);
     }
 
+    /** POST /api/admin/otp/confirm. 첫 코드를 확인해 등록을 마친다. */
     @PostMapping("/api/admin/otp/confirm")
     public TokenResponse confirm(@RequestBody CodeRequest request, @AuthenticationPrincipal Jwt jwt) {
         requireKey();
@@ -88,6 +95,7 @@ public class AdminOtpController {
         return token(jwt.getSubject(), service.updateConfirm(jwt.getSubject(), code), "OTP 등록");
     }
 
+    /** POST /api/admin/otp/verify. 코드를 확인하고 OTP 확인 토큰을 발급한다. */
     @PostMapping("/api/admin/otp/verify")
     public TokenResponse verify(@RequestBody CodeRequest request, @AuthenticationPrincipal Jwt jwt) {
         requireKey();
@@ -95,6 +103,7 @@ public class AdminOtpController {
         return token(jwt.getSubject(), service.updateVerify(jwt.getSubject(), code), "OTP 확인");
     }
 
+    /** 확인 결과를 응답으로 바꾼다. 틀리면 400 OTP_INVALID, 잠기면 429 OTP_LOCKED. */
     private TokenResponse token(String mbrId, Verification result, String action) {
         switch (result.outcome()) {
             case INVALID -> {
@@ -113,6 +122,7 @@ public class AdminOtpController {
                 result.recoveryRemaining());
     }
 
+    /** 입력 코드의 앞뒤 공백을 없앤다. 비었거나 20자를 넘으면 400. */
     private static String code(CodeRequest request) {
         if (!StringUtils.hasText(request.code()) || request.code().length() > 20) {
             throw ApiException.invalid();
@@ -120,6 +130,7 @@ public class AdminOtpController {
         return request.code().trim();
     }
 
+    /** 암호화 키가 없으면 503. 키 없이 비밀키를 만들거나 풀지 않는다. */
     private void requireKey() {
         if (!properties.isConfigured()) {
             log.error("OTP 암호화 키가 설정되지 않았습니다. app.security.otp.enc-key 를 설정하세요.");

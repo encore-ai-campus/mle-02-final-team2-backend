@@ -30,14 +30,17 @@ public class JwtProperties {
         this.ttl = ttl;
     }
 
+    /** 서명 키가 32바이트 이상인지 */
     public boolean isConfigured() {
         return secret.length >= MIN_SECRET_BYTES;
     }
 
+    /** HS256 서명 키 */
     public SecretKey key() {
         return new SecretKeySpec(secret, "HmacSHA256");
     }
 
+    /** 로그인 토큰 유효 시간 */
     public Duration ttl() {
         return ttl;
     }

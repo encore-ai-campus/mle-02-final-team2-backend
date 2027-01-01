@@ -91,6 +91,7 @@ public class MemberAccess {
                 && Instant.ofEpochSecond(at.longValue()).plus(otp.verifiedTtl()).isAfter(Instant.now());
     }
 
+    /** 토큰의 회원을 DB 에서 읽어 rule 을 적용한다. 승인 전·거절 회원이면 사유 코드를 요청에 남긴다. */
     private AuthorizationManager<RequestAuthorizationContext> require(Predicate<Member> rule) {
         return (authentication, context) -> {
             if (!(authentication.get() instanceof JwtAuthenticationToken token)) {

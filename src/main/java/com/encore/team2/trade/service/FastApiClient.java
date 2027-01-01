@@ -80,6 +80,7 @@ public class FastApiClient {
         }
     }
 
+    /** 2xx 이고 data 가 있으면 data, 아니면 오류 코드에 맞는 예외 */
     private JsonNode read(int status, byte[] bytes) throws IOException {
         JsonNode body = parse(bytes);
         if (status >= 200 && status < 300 && body != null && body.path("data").isContainer()) {
@@ -89,6 +90,7 @@ public class FastApiClient {
         throw failure(status, code);
     }
 
+    /** JSON 이 아니면 null */
     private JsonNode parse(byte[] bytes) {
         try {
             return objectMapper.readTree(bytes);
@@ -98,6 +100,7 @@ public class FastApiClient {
         }
     }
 
+    /** AI 서버의 상태·오류 코드를 화면에 줄 예외로 바꾼다. */
     private ApiException failure(int status, String code) {
         // 401 을 그대로 넘기면 화면이 로그인이 풀린 것으로 처리하므로 바꾼다.
         if (status == 401 || status == 403) {
@@ -126,6 +129,7 @@ public class FastApiClient {
         }
     }
 
+    /** 응답 대기 시간이 지난 것인지. 연결 실패와 구분한다. */
     private static boolean isReadTimeout(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             // 연결 자체가 안 되는 것은 서버가 꺼진 것으로 본다.
@@ -139,20 +143,24 @@ public class FastApiClient {
         return false;
     }
 
+    /** 없거나 남의 작업 (404) */
     static ApiException jobNotFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "질문 작업을 찾을 수 없습니다. 다시 질문해 주세요.");
     }
 
+    /** 이어 갈 앞 작업이 없음 (404) */
     static ApiException previousJobNotFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "PREVIOUS_JOB_NOT_FOUND",
                 "이어서 답할 앞 질문이 없습니다. 처음부터 다시 질문해 주세요.");
     }
 
+    /** AI 서버에 닿지 않음 (503) */
     private static ApiException offline() {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_SERVER_OFFLINE",
                 "질문 서버가 잠시 꺼져 있습니다. 잠시 뒤 다시 시도해 주세요.");
     }
 
+    /** 설정 문제로 질문 기능을 쓸 수 없음 (503) */
     private static ApiException unavailable() {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_SERVER_UNAVAILABLE", "질문 기능을 지금 쓸 수 없습니다.");
     }

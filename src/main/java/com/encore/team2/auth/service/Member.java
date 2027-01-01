@@ -15,10 +15,12 @@ public record Member(String mbrId, String eml, String mbrNm, String aprvStatusCd
     public static final String ADMIN = "ADMIN";
     public static final String USER = "USER";
 
+    /** 승인된 회원인지 */
     public boolean approved() {
         return APPROVED.equals(aprvStatusCd);
     }
 
+    /** 승인된 관리자인지. 거절·대기 상태면 권한이 ADMIN 이어도 아니다. */
     public boolean admin() {
         return approved() && ADMIN.equals(roleCd);
     }
