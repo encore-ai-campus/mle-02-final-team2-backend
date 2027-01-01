@@ -13,6 +13,7 @@ public class ApiException extends RuntimeException {
     private final HttpStatus status;
     private final String code;
 
+    /** status: HTTP 상태, code: 화면에서 분기할 고정 코드, message: 사용자에게 보여 줄 설명 */
     public ApiException(HttpStatus status, String code, String message) {
         super(message);
         this.status = status;

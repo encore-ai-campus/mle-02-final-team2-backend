@@ -28,16 +28,19 @@ public class AdminMemberController {
         this.service = service;
     }
 
+    /** GET /api/admin/members. 회원 목록을 돌려준다. OTP 를 확인한 관리자만 부른다. */
     @GetMapping("/api/admin/members")
     public List<MemberSummary> members(@RequestParam(name = "status", required = false) String status) {
         return service.selectMembers(status);
     }
 
+    /** POST /api/admin/members/{mbrId}/approve. 회원을 승인하고 바뀐 회원을 돌려준다. */
     @PostMapping("/api/admin/members/{mbrId}/approve")
     public Member approve(@PathVariable("mbrId") String mbrId, @AuthenticationPrincipal Jwt jwt) {
         return service.updateApproval(mbrId, Member.APPROVED, jwt.getSubject());
     }
 
+    /** POST /api/admin/members/{mbrId}/reject. 회원을 거절하고 바뀐 회원을 돌려준다. */
     @PostMapping("/api/admin/members/{mbrId}/reject")
     public Member reject(@PathVariable("mbrId") String mbrId, @AuthenticationPrincipal Jwt jwt) {
         return service.updateApproval(mbrId, Member.REJECTED, jwt.getSubject());

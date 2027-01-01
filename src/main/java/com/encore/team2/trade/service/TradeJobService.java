@@ -22,6 +22,7 @@ public class TradeJobService {
     private static final Duration KEEP = Duration.ofHours(2);
     private static final String JOBS = "/internal/v1/trade/jobs";
 
+    /** 작업을 만든 회원과 소유 기록을 지울 시각 */
     private record Owner(String memberId, Instant expiresAt) {
     }
 
@@ -59,6 +60,7 @@ public class TradeJobService {
         return client.call(HttpMethod.GET, "/internal/v1/trade/sources", memberId, requestId, null);
     }
 
+    /** 그 회원이 만든 작업이고 기록이 남아 있는지 */
     private boolean owns(String memberId, String jobId) {
         Owner owner = owners.get(jobId);
         return owner != null && owner.memberId().equals(memberId) && owner.expiresAt().isAfter(Instant.now());

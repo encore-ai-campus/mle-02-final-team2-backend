@@ -24,10 +24,12 @@ public record ApiResponse<T>(String requestId, String status, T data, ErrorDetai
     public record ErrorDetail(String code, String message) {
     }
 
+    /** 성공 응답 */
     public static <T> ApiResponse<T> success(T data) {
         return new ApiResponse<>(MDC.get(REQUEST_ID_KEY), SUCCESS, data, null);
     }
 
+    /** 실패 응답 */
     public static ApiResponse<Void> error(String code, String message) {
         return new ApiResponse<>(MDC.get(REQUEST_ID_KEY), ERROR, null, new ErrorDetail(code, message));
     }

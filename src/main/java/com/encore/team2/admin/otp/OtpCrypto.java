@@ -36,12 +36,14 @@ public class OtpCrypto {
         this.properties = properties;
     }
 
+    /** 새 TOTP 비밀키 (20바이트 난수) */
     public byte[] newSecret() {
         byte[] secret = new byte[SECRET_BYTES];
         random.nextBytes(secret);
         return secret;
     }
 
+    /** 비밀키를 암호화해 "v1:" + Base64(IV + 암호문) 문자열로 돌려준다. */
     public String encrypt(byte[] secret, String mbrId, int otpNo) {
         byte[] iv = new byte[IV_BYTES];
         random.nextBytes(iv);
@@ -51,12 +53,14 @@ public class OtpCrypto {
         return PREFIX + Base64.getEncoder().encodeToString(joined);
     }
 
+    /** encrypt 의 반대. 회원 ID 나 OTP 번호가 다르면 IllegalStateException. */
     public byte[] decrypt(String stored, String mbrId, int otpNo) {
         byte[] joined = Base64.getDecoder().decode(stored.substring(PREFIX.length()));
         return cipher(Cipher.DECRYPT_MODE, Arrays.copyOf(joined, IV_BYTES), mbrId, otpNo,
                 Arrays.copyOfRange(joined, IV_BYTES, joined.length));
     }
 
+    /** AES-GCM 한 번 처리. 회원 ID 와 OTP 번호를 추가 인증 값으로 넣는다. */
     private byte[] cipher(int mode, byte[] iv, String mbrId, int otpNo, byte[] input) {
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -80,10 +84,12 @@ public class OtpCrypto {
     /** 입력의 대소문자, 공백, 하이픈 차이는 무시한다. */
     public String hashRecoveryCode(String code) {
         String normalized = code.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+        // 암호화 키를 그대로 해시 키로 쓰지 않고 용도별로 파생한다.
         byte[] key = hmac(properties.key(), "recovery");
         return HexFormat.of().formatHex(hmac(key, normalized));
     }
 
+    /** HMAC-SHA256 */
     private static byte[] hmac(byte[] key, String value) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

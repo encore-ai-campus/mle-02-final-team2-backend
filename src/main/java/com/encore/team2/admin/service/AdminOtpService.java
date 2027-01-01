@@ -22,15 +22,19 @@ import org.springframework.stereotype.Service;
 @Profile("db")
 public class AdminOtpService {
 
+    // 이 횟수째 실패에 잠근다.
     static final int MAX_FAILURES = 5;
     static final int RECOVERY_CODES = 10;
 
+    /** 확인 결과 */
     public enum Outcome {
         OK, INVALID, LOCKED
     }
 
+    /** 확인 결과와 새 토큰에 필요한 값. 실패면 otpNo 는 0 이고 복구 코드는 비어 있다. */
     public record Verification(Outcome outcome, int otpNo, List<String> recoveryCodes, int recoveryRemaining) {
 
+        /** 실패 결과 */
         static Verification failed(Outcome outcome) {
             return new Verification(outcome, 0, List.of(), 0);
         }
@@ -102,6 +106,7 @@ public class AdminOtpService {
                 mapper.selectRecoveryRemaining(mbrId, otp.otpNo()));
     }
 
+    /** 회원 행을 잠그고 현재 OTP 를 읽는다. 상태가 다르면 409. */
     private OtpRecord lockCurrent(String mbrId, String status) {
         mapper.selectMemberForUpdate(mbrId);
         OtpRecord otp = mapper.selectCurrent(mbrId);
@@ -111,11 +116,13 @@ public class AdminOtpService {
         return otp;
     }
 
+    /** 비밀키를 풀어 코드를 비교한다. 맞으면 시간 구간 번호. */
     private OptionalLong match(OtpRecord otp, String mbrId, String code) {
         return Totp.match(crypto.decrypt(otp.scrtEncTxt(), mbrId, otp.otpNo()), code,
                 Instant.now().getEpochSecond(), otp.lastStepNo());
     }
 
+    /** 실패를 기록하고 결과를 돌려준다. */
     private Verification fail(String mbrId, OtpRecord otp) {
         boolean lock = otp.failCnt() + 1 >= MAX_FAILURES;
         mapper.updateFail(mbrId, otp.otpNo(), lock);

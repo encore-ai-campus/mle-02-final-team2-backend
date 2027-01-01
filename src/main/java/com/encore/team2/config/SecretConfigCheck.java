@@ -15,6 +15,8 @@ import org.springframework.util.StringUtils;
  * 외부 비밀 설정이 빠졌으면 DataSource를 만들기 전에 기동을 중단한다.
  * DB 프로파일(db)에서만 검사한다.
  * 오류 메시지에는 키 이름과 비밀 설정 파일 위치만 담고 설정값은 담지 않는다.
+ *
+ * @since 2026. 12. 31
  */
 @Configuration(proxyBeanMethods = false)
 @Profile("db")
@@ -28,11 +30,13 @@ public class SecretConfigCheck {
     private static final String WALLET_KEY =
             "spring.datasource.hikari.data-source-properties.oracle.net.tns_admin";
 
+    /** DataSource 빈을 만들기 전에 실행되도록 BeanFactoryPostProcessor 로 검사한다. */
     @Bean
     static BeanFactoryPostProcessor secretConfigValidator(Environment environment) {
         return beanFactory -> validate(environment);
     }
 
+    /** 필수 키와 Wallet 폴더를 확인하고, 문제가 있으면 IllegalStateException. */
     static void validate(Environment environment) {
         List<String> missing = new ArrayList<>(REQUIRED_KEYS.stream()
                 .filter(key -> !StringUtils.hasText(environment.getProperty(key)))

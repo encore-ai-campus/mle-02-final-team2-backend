@@ -14,6 +14,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @EnableConfigurationProperties(AdminProperties.class)
 public class Team2Application {
 
+    /** 서버를 시작한다. */
     public static void main(String[] args) {
         SpringApplication.run(Team2Application.class, args);
     }

@@ -36,6 +36,7 @@ public class TokenIssuer {
         return properties.ttl().toSeconds();
     }
 
+    /** 로그인 토큰을 발급한다. */
     public String issue(String mbrId) {
         return encode(builder(mbrId, Instant.now(), properties.ttl()));
     }
@@ -48,6 +49,7 @@ public class TokenIssuer {
                 .claim(MemberAccess.OTP_AT_CLAIM, now.getEpochSecond()));
     }
 
+    /** 두 토큰이 공통으로 담는 값 */
     private JwtClaimsSet.Builder builder(String mbrId, Instant now, Duration ttl) {
         return JwtClaimsSet.builder()
                 .issuer(JwtProperties.ISSUER)
@@ -57,6 +59,7 @@ public class TokenIssuer {
                 .expiresAt(now.plus(ttl));
     }
 
+    /** 서명한 토큰 문자열. 서명 키가 없으면 503. */
     private String encode(JwtClaimsSet.Builder claims) {
         if (!properties.isConfigured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "로그인을 처리할 수 없습니다.");

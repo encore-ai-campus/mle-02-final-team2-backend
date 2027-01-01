@@ -47,6 +47,7 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins}")
     private List<String> allowedOrigins;
 
+    /** API 별 접근 권한과 401·403 응답을 정한다. */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper, MemberAccess members)
             throws Exception {
@@ -140,6 +141,7 @@ public class SecurityConfig {
         return source;
     }
 
+    /** 거부 코드에 맞는 사용자 문구 */
     private static String deniedMessage(String code) {
         return switch (code) {
             case "OTP_SETUP_REQUIRED" -> "OTP 등록이 필요합니다.";
@@ -149,6 +151,7 @@ public class SecurityConfig {
         };
     }
 
+    /** 필터 단계의 오류를 공통 응답 JSON 으로 쓴다. 컨트롤러를 거치지 않아 직접 쓴다. */
     private static void write(HttpServletResponse res, ObjectMapper mapper, int status, ApiResponse<Void> body)
             throws IOException {
         res.setStatus(status);
