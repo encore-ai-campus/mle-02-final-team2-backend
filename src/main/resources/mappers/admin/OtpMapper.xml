@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.encore.team2.admin.mapper.OtpMapper">
+
+    <select id="selectMemberForUpdate" resultType="string" useCache="false" flushCache="true">
+        /* OtpMapper.selectMemberForUpdate */
+        SELECT MBR_ID FROM TEAM2_MBR WHERE MBR_ID = #{mbrId} FOR UPDATE
+    </select>
+
+    <select id="selectCurrent" resultType="com.encore.team2.admin.otp.OtpRecord" useCache="false" flushCache="true">
+        /* OtpMapper.selectCurrent */
+        SELECT OTP_NO, OTP_STATUS_CD, SCRT_ENC_TXT, LAST_STEP_NO, FAIL_CNT,
+               CASE WHEN LOCK_END_AT > SYSTIMESTAMP THEN 1 ELSE 0 END AS LOCKED
+          FROM TEAM2_MBR_OTP
+         WHERE MBR_ID = #{mbrId}
+           AND OTP_STATUS_CD != 'REVOKED'
+         ORDER BY OTP_NO DESC
+         FETCH FIRST 1 ROW ONLY
+    </select>
+
+    <select id="selectActiveOtpNo" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        /* OtpMapper.selectActiveOtpNo */
+        SELECT MAX(OTP_NO) FROM TEAM2_MBR_OTP WHERE MBR_ID = #{mbrId} AND OTP_STATUS_CD = 'ACTIVE'
+    </select>
+
+    <select id="selectNewOtpNo" resultType="int" useCache="false" flushCache="true">
+        /* OtpMapper.selectNewOtpNo */
+        SELECT FINAL_TEAM2.SEQ_TEAM2_MBR_OTP.NEXTVAL FROM DUAL
+    </select>
+
+    <insert id="insertOtp">
+        /* OtpMapper.insertOtp */
+        INSERT INTO TEAM2_MBR_OTP (MBR_ID, OTP_NO, SCRT_ENC_TXT, CREATE_USER_ID, UPDATE_USER_ID)
+        VALUES (#{mbrId}, #{otpNo}, #{secret}, #{mbrId}, #{mbrId})
+    </insert>
+
+    <update id="updateActive">
+        /* OtpMapper.updateActive */
+        UPDATE TEAM2_MBR_OTP
+           SET OTP_STATUS_CD = 'ACTIVE',
+               CNFM_AT = SYSTIMESTAMP,
+               LAST_STEP_NO = #{step},
+               FAIL_CNT = 0,
+               LOCK_END_AT = NULL,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE MBR_ID = #{mbrId}
+           AND OTP_NO = #{otpNo}
+    </update>
+
+    <update id="updateSuccess">
+        /* OtpMapper.updateSuccess */
+        UPDATE TEAM2_MBR_OTP
+           SET LAST_STEP_NO = NVL(#{step,jdbcType=NUMERIC}, LAST_STEP_NO),
+               FAIL_CNT = 0,
+               LOCK_END_AT = NULL,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE MBR_ID = #{mbrId}
+           AND OTP_NO = #{otpNo}
+    </update>
+
+    <update id="updateFail">
+        /* OtpMapper.updateFail */
+        UPDATE TEAM2_MBR_OTP
+        <choose>
+            <when test="lock">
+           SET FAIL_CNT = 0,
+               LOCK_END_AT = SYSTIMESTAMP + INTERVAL '5' MINUTE,
+            </when>
+            <otherwise>
+           SET FAIL_CNT = FAIL_CNT + 1,
+            </otherwise>
+        </choose>
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE MBR_ID = #{mbrId}
+           AND OTP_NO = #{otpNo}
+    </update>
+
+    <insert id="insertRecovery">
+        /* OtpMapper.insertRecovery */
+        INSERT INTO TEAM2_MBR_OTP_RCVR (MBR_ID, OTP_NO, RCVR_NO, RCVR_CD_HASH, CREATE_USER_ID, UPDATE_USER_ID)
+        VALUES (#{mbrId}, #{otpNo}, FINAL_TEAM2.SEQ_TEAM2_MBR_OTP_RCVR.NEXTVAL, #{hash}, #{mbrId}, #{mbrId})
+    </insert>
+
+    <update id="updateRecoveryUsed">
+        /* OtpMapper.updateRecoveryUsed */
+        UPDATE TEAM2_MBR_OTP_RCVR
+           SET USE_AT = SYSTIMESTAMP,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE MBR_ID = #{mbrId}
+           AND OTP_NO = #{otpNo}
+           AND RCVR_CD_HASH = #{hash}
+           AND USE_AT IS NULL
+    </update>
+
+    <select id="selectRecoveryRemaining" resultType="int" useCache="false" flushCache="true">
+        /* OtpMapper.selectRecoveryRemaining */
+        SELECT COUNT(*) FROM TEAM2_MBR_OTP_RCVR
+         WHERE MBR_ID = #{mbrId} AND OTP_NO = #{otpNo} AND USE_AT IS NULL
+    </select>
+</mapper>

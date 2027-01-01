@@ -2,6 +2,9 @@ package com.encore.team2.auth.service;
 
 import com.encore.team2.common.exception.ApiException;
 import com.encore.team2.config.JwtProperties;
+import com.encore.team2.config.MemberAccess;
+import com.encore.team2.config.OtpProperties;
+import java.time.Duration;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -21,9 +24,11 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 public class TokenIssuer {
 
     private final JwtProperties properties;
+    private final OtpProperties otpProperties;
 
-    public TokenIssuer(JwtProperties properties) {
+    public TokenIssuer(JwtProperties properties, OtpProperties otpProperties) {
         this.properties = properties;
+        this.otpProperties = otpProperties;
     }
 
     /** 유효 시간(초) */
@@ -32,19 +37,32 @@ public class TokenIssuer {
     }
 
     public String issue(String mbrId) {
-        if (!properties.isConfigured()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "로그인을 처리할 수 없습니다.");
-        }
+        return encode(builder(mbrId, Instant.now(), properties.ttl()));
+    }
+
+    /** OTP 를 확인한 관리자 토큰. 확인한 OTP 번호와 시각을 담고 유효 시간이 더 길다. */
+    public String issueVerified(String mbrId, int otpNo) {
         Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        return encode(builder(mbrId, now, otpProperties.verifiedTtl())
+                .claim(MemberAccess.OTP_NO_CLAIM, otpNo)
+                .claim(MemberAccess.OTP_AT_CLAIM, now.getEpochSecond()));
+    }
+
+    private JwtClaimsSet.Builder builder(String mbrId, Instant now, Duration ttl) {
+        return JwtClaimsSet.builder()
                 .issuer(JwtProperties.ISSUER)
                 .audience(java.util.List.of(JwtProperties.AUDIENCE))
                 .subject(mbrId)
                 .issuedAt(now)
-                .expiresAt(now.plus(properties.ttl()))
-                .build();
+                .expiresAt(now.plus(ttl));
+    }
+
+    private String encode(JwtClaimsSet.Builder claims) {
+        if (!properties.isConfigured()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "로그인을 처리할 수 없습니다.");
+        }
         return new NimbusJwtEncoder(new ImmutableSecret<>(properties.key()))
-                .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build()))
                 .getTokenValue();
     }
 }

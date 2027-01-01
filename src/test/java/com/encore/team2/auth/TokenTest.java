@@ -55,7 +55,8 @@ class TokenTest {
     @Test
     void tokenSignedWithAnotherKeyIsRejected() throws Exception {
         String other = "another-secret-0123456789-abcdefghijklmn";
-        expect(new TokenIssuer(new JwtProperties(other, Duration.ofHours(1))).issue("20261231_000001"), 401);
+        expect(new TokenIssuer(new JwtProperties(other, Duration.ofHours(1)),
+                new com.encore.team2.config.OtpProperties("", Duration.ofHours(4))).issue("20261231_000001"), 401);
     }
 
     private void expect(String token, int code) throws Exception {

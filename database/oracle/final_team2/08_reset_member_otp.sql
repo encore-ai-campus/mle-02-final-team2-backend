@@ -1,0 +1,9 @@
+-- 휴대폰과 복구 코드를 모두 잃은 관리자의 OTP 초기화. 실행 계정: ACADEMY_USER. 다음 관리자 화면 진입 때 다시 등록한다.
+-- &ADMIN_EMAIL 은 실행할 때 입력한다. 저장소에 이메일을 적지 않는다.
+UPDATE FINAL_TEAM2.TEAM2_MBR_OTP
+   SET OTP_STATUS_CD = 'REVOKED',
+       UPDATE_DATE = SYSTIMESTAMP,
+       UPDATE_USER_ID = MBR_ID
+ WHERE OTP_STATUS_CD != 'REVOKED'
+   AND MBR_ID IN (SELECT MBR_ID FROM FINAL_TEAM2.TEAM2_MBR WHERE EML = '&ADMIN_EMAIL');
+COMMIT;

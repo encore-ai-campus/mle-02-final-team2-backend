@@ -43,3 +43,11 @@
 `STATUS`, `ROLE`, `LLM` 은 그대로 쓴다.
 
 `GOOGLE`, `LAST`, `AT` 은 줄이지 않는다. 관리 컬럼 4개는 설계 가이드의 고정 이름을 쓴다.
+
+## TEAM2_MBR_OTP, TEAM2_MBR_OTP_RCVR (관리자 OTP)
+
+- `TEAM2_MBR_OTP`: PK `(MBR_ID, OTP_NO)`. `OTP_NO` 는 `SEQ_TEAM2_MBR_OTP` 로 부여한다. `OTP_STATUS_CD`: `PENDING`, `ACTIVE`, `REVOKED`.
+- `TEAM2_MBR_OTP_RCVR`: PK `(MBR_ID, OTP_NO, RCVR_NO)`. 복구 코드는 해시만 저장한다.
+- `RCVR_NO` 는 `SEQ_TEAM2_MBR_OTP_RCVR` 로 부여한다. 두 시퀀스는 `MAXVALUE 999999 CYCLE` 이다. 물리 FK 와 CHECK 는 없다. 행은 지우지 않는다.
+- 실행: `07` (ACADEMY_USER). 초기화: `08`. DDL 을 먼저 실행하고 `app.security.otp.enc-key` 를 설정한 뒤 배포한다.
+- 새 약어: `RECOVERY=RCVR`, `SECRET=SCRT`, `ENCRYPT=ENC`, `CONFIRM=CNFM`, `COUNT=CNT`.
