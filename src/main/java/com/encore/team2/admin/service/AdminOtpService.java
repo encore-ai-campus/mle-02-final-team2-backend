@@ -55,7 +55,7 @@ public class AdminOtpService {
             return crypto.decrypt(current.scrtEncTxt(), mbrId, current.otpNo());
         }
         byte[] secret = crypto.newSecret();
-        int otpNo = mapper.selectNextOtpNo(mbrId);
+        int otpNo = mapper.selectNewOtpNo();
         mapper.insertOtp(mbrId, otpNo, crypto.encrypt(secret, mbrId, otpNo));
         return secret;
     }
@@ -72,10 +72,10 @@ public class AdminOtpService {
         }
         mapper.updateActive(mbrId, otp.otpNo(), step.getAsLong());
         List<String> codes = new ArrayList<>();
-        for (int no = 1; no <= RECOVERY_CODES; no++) {
+        for (int i = 0; i < RECOVERY_CODES; i++) {
             String recovery = crypto.newRecoveryCode();
             codes.add(recovery);
-            mapper.insertRecovery(mbrId, otp.otpNo(), no, crypto.hashRecoveryCode(recovery));
+            mapper.insertRecovery(mbrId, otp.otpNo(), crypto.hashRecoveryCode(recovery));
         }
         return new Verification(Outcome.OK, otp.otpNo(), codes, codes.size());
     }

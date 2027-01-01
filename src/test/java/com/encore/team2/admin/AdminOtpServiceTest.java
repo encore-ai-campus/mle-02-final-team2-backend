@@ -62,7 +62,7 @@ class AdminOtpServiceTest {
 
     @Test
     void firstSetupStoresEncryptedSecretOnly() {
-        when(mapper.selectNextOtpNo("m1")).thenReturn(1);
+        when(mapper.selectNewOtpNo()).thenReturn(1);
         service.insertSetup("m1");
         verify(mapper, times(1)).insertOtp(any(), anyInt(), org.mockito.ArgumentMatchers.startsWith("v1:"));
     }

@@ -46,8 +46,8 @@
 
 ## TEAM2_MBR_OTP, TEAM2_MBR_OTP_RCVR (관리자 OTP)
 
-- `TEAM2_MBR_OTP`: PK `(MBR_ID, OTP_NO)`. `OTP_NO` 는 회원 안의 순번이다. `OTP_STATUS_CD`: `PENDING`, `ACTIVE`, `REVOKED`.
+- `TEAM2_MBR_OTP`: PK `(MBR_ID, OTP_NO)`. `OTP_NO` 는 `SEQ_TEAM2_MBR_OTP` 로 부여한다. `OTP_STATUS_CD`: `PENDING`, `ACTIVE`, `REVOKED`.
 - `TEAM2_MBR_OTP_RCVR`: PK `(MBR_ID, OTP_NO, RCVR_NO)`. 복구 코드는 해시만 저장한다.
-- 순번 컬럼은 시퀀스를 쓰지 않고 회원 행을 잠근 뒤 `MAX + 1` 로 부여한다. 물리 FK 와 CHECK 는 없다. 행은 지우지 않는다.
+- `RCVR_NO` 는 `SEQ_TEAM2_MBR_OTP_RCVR` 로 부여한다. 두 시퀀스는 `MAXVALUE 999999 CYCLE` 이다. 물리 FK 와 CHECK 는 없다. 행은 지우지 않는다.
 - 실행: `07` (ACADEMY_USER). 초기화: `08`. DDL 을 먼저 실행하고 `app.security.otp.enc-key` 를 설정한 뒤 배포한다.
 - 새 약어: `RECOVERY=RCVR`, `SECRET=SCRT`, `ENCRYPT=ENC`, `CONFIRM=CNFM`, `COUNT=CNT`.

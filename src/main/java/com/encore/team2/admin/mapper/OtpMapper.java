@@ -21,7 +21,8 @@ public interface OtpMapper {
     /** 사용 중인 OTP 번호. 없으면 null */
     Integer selectActiveOtpNo(@Param("mbrId") String mbrId);
 
-    int selectNextOtpNo(@Param("mbrId") String mbrId);
+    /** 시퀀스에서 새 OTP 번호를 받는다. */
+    int selectNewOtpNo();
 
     void insertOtp(@Param("mbrId") String mbrId, @Param("otpNo") int otpNo, @Param("secret") String secret);
 
@@ -32,8 +33,7 @@ public interface OtpMapper {
 
     void updateFail(@Param("mbrId") String mbrId, @Param("otpNo") int otpNo, @Param("lock") boolean lock);
 
-    void insertRecovery(@Param("mbrId") String mbrId, @Param("otpNo") int otpNo, @Param("rcvrNo") int rcvrNo,
-            @Param("hash") String hash);
+    void insertRecovery(@Param("mbrId") String mbrId, @Param("otpNo") int otpNo, @Param("hash") String hash);
 
     /** 쓰지 않은 복구 코드를 사용 처리한다. 바꾼 행 수를 돌려준다. */
     int updateRecoveryUsed(@Param("mbrId") String mbrId, @Param("otpNo") int otpNo, @Param("hash") String hash);
