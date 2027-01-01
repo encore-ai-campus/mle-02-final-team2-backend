@@ -128,6 +128,48 @@ class TradeRelayTest {
     }
 
     @Test
+    void onlyApprovedMembersCanSendPhotos() throws Exception {
+        mvc.perform(post("/api/trade/photos").contentType(MediaType.IMAGE_JPEG).content(jpeg(10)))
+                .andExpect(status().isUnauthorized());
+        photo("waiting", jpeg(10)).andExpect(status().isForbidden());
+        assertEquals(List.of(), seen);
+    }
+
+    @Test
+    void relaysPhotoAsJpeg() throws Exception {
+        reply(200, "{\"status\":\"SUCCESS\",\"data\":{\"photoKind\":\"OBJECT\",\"fields\":[]}}");
+
+        photo("m1", jpeg(100)).andExpect(status().isOk()).andExpect(jsonPath("$.data.photoKind").value("OBJECT"));
+
+        assertEquals("POST /internal/v1/trade/photos token=" + TOKEN + " member=m1", seen.get(0));
+    }
+
+    @Test
+    void badPhotosAreRejectedBeforeRelay() throws Exception {
+        photo("m1", "not a photo".getBytes(StandardCharsets.UTF_8)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("INVALID_PHOTO"));
+        photo("m1", jpeg(2_000_000)).andExpect(status().is(413))
+                .andExpect(jsonPath("$.error.code").value("PHOTO_TOO_LARGE"));
+        mvc.perform(post("/api/trade/photos").with(as("m1")).contentType(MediaType.IMAGE_PNG).content(jpeg(10)))
+                .andExpect(status().isBadRequest());
+        assertEquals(List.of(), seen);
+    }
+
+    @Test
+    void photoCountPerMinuteIsLimitedPerMember() throws Exception {
+        reply(200, "{\"status\":\"SUCCESS\",\"data\":{\"photoKind\":\"OBJECT\",\"fields\":[]}}");
+        member("busy", Member.APPROVED);
+
+        for (int i = 0; i < 10; i++) {
+            photo("busy", jpeg(10)).andExpect(status().isOk());
+        }
+
+        photo("busy", jpeg(10)).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error.code").value("TOO_MANY_PHOTOS"));
+        photo("m2", jpeg(10)).andExpect(status().isOk());
+    }
+
+    @Test
     void upstreamFailuresBecomeReadableErrors() throws Exception {
         expect(401, "{\"error\":{\"code\":\"UNAUTHORIZED\"}}", 503, "AI_SERVER_UNAVAILABLE");
         expect(429, "{\"error\":{\"code\":\"BUSY\"}}", 429, "BUSY");
@@ -168,6 +210,20 @@ class TradeRelayTest {
     private org.springframework.test.web.servlet.ResultActions ask(String memberId) throws Exception {
         return mvc.perform(post("/api/trade/jobs").with(as(memberId)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"question\":\"q\"}"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions photo(String memberId, byte[] body) throws Exception {
+        return mvc.perform(post("/api/trade/photos").with(as(memberId)).contentType(MediaType.IMAGE_JPEG)
+                .content(body));
+    }
+
+    /** JPEG 시작 표시만 갖춘 지정 길이의 본문 */
+    private static byte[] jpeg(int length) {
+        byte[] bytes = new byte[length];
+        bytes[0] = (byte) 0xFF;
+        bytes[1] = (byte) 0xD8;
+        bytes[2] = (byte) 0xFF;
+        return bytes;
     }
 
     private static RequestPostProcessor as(String memberId) {

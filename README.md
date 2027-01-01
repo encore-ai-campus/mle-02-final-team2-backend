@@ -78,6 +78,7 @@ JDK 17 이 필요하다.
 | `POST /api/trade/jobs` | 승인 회원 | 질문 접수 (202) |
 | `GET /api/trade/jobs/{jobId}` | 승인 회원 | 본인 작업의 상태와 결과 |
 | `GET /api/trade/sources` | 승인 회원 | 근거 자료의 출처 |
+| `POST /api/trade/photos` | 승인 회원 | 사진 한 장(`image/jpeg` 본문, 1.5MB 이하)에서 품명·재질·용도 읽기. 저장하지 않음, 회원당 분당 10장 |
 | `GET /api/admin/otp` | 관리자 | OTP 등록·확인 여부 |
 | `POST /api/admin/otp/setup`, `/confirm`, `/verify` | 관리자 | OTP 등록, 등록 확인, 확인 |
 | `GET /api/admin/members?status=` | 관리자 + OTP | 회원 목록. `status` 는 생략, `PENDING`, `APPROVED`, `REJECTED` |
