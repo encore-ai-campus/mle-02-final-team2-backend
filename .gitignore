@@ -80,3 +80,9 @@ src/main/resources/application-prod.properties
 *.bak
 *.tmp
 *.log
+
+# 저장소 밖에 두는 비밀 설정과 DB 접속 파일
+**/application-secret.properties
+tnsnames.ora
+sqlnet.ora
+ojdbc.properties
