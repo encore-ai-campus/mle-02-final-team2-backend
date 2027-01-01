@@ -7,6 +7,7 @@ import java.net.ConnectException;
 import java.net.http.HttpClient;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.time.Duration;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,11 +35,20 @@ public class FastApiClient {
 
     private final FastApiProperties properties;
     private final ObjectMapper objectMapper;
+    // 사진 읽기는 모델 호출이 끝날 때까지 기다리므로 읽기 제한을 따로 둔다.
+    private static final Duration PHOTO_READ_TIMEOUT = Duration.ofSeconds(30);
+
     private final RestClient restClient;
+    private final RestClient photoClient;
 
     public FastApiClient(FastApiProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.restClient = restClient(properties, properties.readTimeout());
+        this.photoClient = restClient(properties, PHOTO_READ_TIMEOUT);
+    }
+
+    private static RestClient restClient(FastApiProperties properties, Duration readTimeout) {
         // HTTP/2 로 올리자는 요청을 uvicorn 이 처리하지 못해 본문이 빠질 수 있어 HTTP/1.1 로 고정한다.
         // 리다이렉트를 따라가면 내부 토큰이 다른 주소로 갈 수 있어 따라가지 않는다.
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
@@ -46,8 +56,8 @@ public class FastApiClient {
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .connectTimeout(properties.connectTimeout())
                 .build());
-        factory.setReadTimeout(properties.readTimeout());
-        this.restClient = RestClient.builder()
+        factory.setReadTimeout(readTimeout);
+        return RestClient.builder()
                 .requestFactory(factory)
                 .baseUrl(properties.baseUrl().toString())
                 .build();
@@ -56,18 +66,29 @@ public class FastApiClient {
     /** AI 서버를 부르고 공통 응답의 data 를 돌려준다. 실패하면 {@link ApiException} 을 던진다. */
     public JsonNode call(HttpMethod method, String path, String memberId, String requestId, Object body,
             Object... pathValues) {
+        return exchange(restClient, method, path, memberId, requestId, body, MediaType.APPLICATION_JSON, pathValues);
+    }
+
+    /** JPEG 한 장을 사진 읽기 API 에 넘긴다. 실패는 {@link #call} 과 같다. */
+    JsonNode sendPhoto(String memberId, String requestId, byte[] photo) {
+        return exchange(photoClient, HttpMethod.POST, "/internal/v1/trade/photos", memberId, requestId, photo,
+                MediaType.IMAGE_JPEG);
+    }
+
+    private JsonNode exchange(RestClient target, HttpMethod method, String path, String memberId, String requestId,
+            Object body, MediaType type, Object... pathValues) {
         if (!properties.hasToken()) {
             log.error("AI 서버 내부 토큰이 설정되지 않았습니다. app.fastapi.internal-token 을 설정하세요.");
             throw unavailable();
         }
         try {
-            RestClient.RequestBodySpec request = restClient.method(method)
+            RestClient.RequestBodySpec request = target.method(method)
                     .uri(path, pathValues)
                     .header("X-Internal-Token", properties.internalToken())
                     .header("X-Member-Id", memberId)
                     .header("X-Request-Id", requestId == null ? "" : requestId);
             if (body != null) {
-                request.contentType(MediaType.APPLICATION_JSON).body(body);
+                request.contentType(type).body(body);
             }
             return request.exchange((req, res) ->
                     read(res.getStatusCode().value(), res.getBody().readAllBytes()));
@@ -119,6 +140,13 @@ public class FastApiClient {
                 return new ApiException(HttpStatus.BAD_REQUEST, code, "고를 수 없는 번호입니다.");
             case "INVALID_REQUEST":
                 return ApiException.invalid();
+            case "INVALID_PHOTO":
+                return TradePhotoService.invalidPhoto();
+            case "PHOTO_TOO_LARGE":
+                return new ApiException(HttpStatus.CONTENT_TOO_LARGE, code, "사진이 너무 큽니다.");
+            case "LLM_UNAVAILABLE":
+                return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, code,
+                        "지금 답변 서버를 쓸 수 없습니다. 잠시 뒤 다시 시도해 주세요.");
             case "SOURCES_UNAVAILABLE":
                 return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, code, "출처 정보를 지금 읽을 수 없습니다.");
             default:

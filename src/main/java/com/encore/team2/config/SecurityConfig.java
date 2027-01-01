@@ -86,7 +86,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/admin/members/*/approve",
                                 "/api/admin/members/*/reject").access(members.admin())
                         // 품목분류 질문: 승인된 회원만
-                        .requestMatchers(HttpMethod.POST, "/api/trade/jobs").access(members.approved())
+                        .requestMatchers(HttpMethod.POST, "/api/trade/jobs", "/api/trade/photos").access(members.approved())
                         .requestMatchers(HttpMethod.GET, "/api/trade/jobs/*", "/api/trade/sources")
                         .access(members.approved())
                         // 업무 API 를 추가할 때는 .access(members.approved()) 로 등록한다.
