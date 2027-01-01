@@ -56,7 +56,7 @@ public class SecurityConfig {
             Object code = req.getAttribute(MemberAccess.DENIED_CODE);
             write(res, objectMapper, 403, code == null
                     ? ApiResponse.error("FORBIDDEN", "접근 권한이 없습니다.")
-                    : ApiResponse.error(code.toString(), "관리자 승인이 필요합니다."));
+                    : ApiResponse.error(code.toString(), deniedMessage(code.toString())));
         };
 
         http
@@ -76,6 +76,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
                         // 승인 대기·거절 회원도 자신의 상태는 확인할 수 있다.
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        // 관리자 OTP 등록·확인: OTP 전에 불러야 하므로 관리자 여부만 확인한다.
+                        .requestMatchers(HttpMethod.GET, "/api/admin/otp").access(members.adminWithoutOtp())
+                        .requestMatchers(HttpMethod.POST, "/api/admin/otp/setup", "/api/admin/otp/confirm",
+                                "/api/admin/otp/verify").access(members.adminWithoutOtp())
                         // 관리자 회원 관리
                         .requestMatchers(HttpMethod.GET, "/api/admin/members").access(members.admin())
                         .requestMatchers(HttpMethod.POST, "/api/admin/members/*/approve",
@@ -134,6 +138,15 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    private static String deniedMessage(String code) {
+        return switch (code) {
+            case "OTP_SETUP_REQUIRED" -> "OTP 등록이 필요합니다.";
+            case "OTP_REQUIRED" -> "OTP 확인이 필요합니다.";
+            case "OTP_UNAVAILABLE" -> "OTP 를 지금 쓸 수 없습니다.";
+            default -> "관리자 승인이 필요합니다.";
+        };
     }
 
     private static void write(HttpServletResponse res, ObjectMapper mapper, int status, ApiResponse<Void> body)
