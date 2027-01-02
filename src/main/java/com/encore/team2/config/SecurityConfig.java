@@ -91,6 +91,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/trade/jobs", "/api/trade/photos").access(members.approved())
                         .requestMatchers(HttpMethod.GET, "/api/trade/jobs/*", "/api/trade/sources")
                         .access(members.approved())
+                        // 게시판: 승인된 회원만. 작성자·관리자 확인은 BoardService 가 한다.
+                        .requestMatchers(HttpMethod.GET, "/api/boards", "/api/boards/*/pages", "/api/boards/*/pages/*",
+                                "/api/boards/*/pages/*/versions", "/api/boards/*/pages/*/versions/*",
+                                "/api/boards/*/pages/*/comments").access(members.approved())
+                        .requestMatchers(HttpMethod.POST, "/api/boards/*/pages", "/api/boards/*/pages/*/views",
+                                "/api/boards/*/pages/*/restore", "/api/boards/*/pages/*/comments")
+                        .access(members.approved())
+                        .requestMatchers(HttpMethod.PUT, "/api/boards/*/pages/*").access(members.approved())
+                        .requestMatchers(HttpMethod.DELETE, "/api/boards/*/pages/*", "/api/boards/*/pages/*/comments/*")
+                        .access(members.approved())
                         // 업무 API 를 추가할 때는 .access(members.approved()) 로 등록한다.
                         // 등록하지 않은 요청: 토큰이 없으면 401, 유효한 토큰이 있어도 403
                         .anyRequest().denyAll())

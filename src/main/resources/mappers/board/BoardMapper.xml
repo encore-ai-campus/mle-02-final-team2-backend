@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.encore.team2.board.mapper.BoardMapper">
+
+    <sql id="pageKey">BOARD_ID = #{boardId} AND BOARD_PAGE_ID = #{boardPageId}</sql>
+
+    <select id="selectBoards" resultType="com.encore.team2.board.service.Board">
+        /* BoardMapper.selectBoards */
+        SELECT BOARD_ID, BOARD_NM, BOARD_DESC
+          FROM TCS_BOARD
+         WHERE USE_YN = 'Y'
+         ORDER BY CREATE_DATE, BOARD_ID
+    </select>
+
+    <select id="selectBoard" resultType="com.encore.team2.board.service.Board">
+        /* BoardMapper.selectBoard */
+        SELECT BOARD_ID, BOARD_NM, BOARD_DESC
+          FROM TCS_BOARD
+         WHERE BOARD_ID = #{boardId}
+           AND USE_YN = 'Y'
+    </select>
+
+    <select id="selectPageNodes" resultType="com.encore.team2.board.service.BoardPageNode">
+        /* BoardMapper.selectPageNodes */
+        SELECT BOARD_PAGE_ID, PARENT_BOARD_PAGE_ID, TITLE, SORT_NO
+          FROM TCS_BOARD_PAGE
+         WHERE BOARD_ID = #{boardId}
+           AND DEL_YN = 'N'
+         ORDER BY SORT_NO, BOARD_PAGE_ID
+    </select>
+
+    <select id="selectDeletedPageNodes" resultType="com.encore.team2.board.service.BoardPageNode">
+        /* BoardMapper.selectDeletedPageNodes */
+        SELECT BOARD_PAGE_ID, PARENT_BOARD_PAGE_ID, TITLE, SORT_NO
+          FROM TCS_BOARD_PAGE
+         WHERE BOARD_ID = #{boardId}
+           AND DEL_YN = 'Y'
+        <if test="!admin">
+           AND CREATE_USER_ID = #{mbrId}
+        </if>
+         ORDER BY UPDATE_DATE DESC, BOARD_PAGE_ID
+    </select>
+
+    <select id="selectPage" resultType="com.encore.team2.board.service.BoardPage">
+        /* BoardMapper.selectPage */
+        SELECT P.BOARD_PAGE_ID, P.PARENT_BOARD_PAGE_ID, P.TITLE, P.CONTENT_TXT, P.CONTENT_FORMAT_CD,
+               P.VERSION_NO, P.VIEW_CNT, P.CREATE_USER_ID, C.MBR_NM AS CREATE_USER_NM,
+               U.MBR_NM AS UPDATE_USER_NM, P.UPDATE_DATE
+          FROM TCS_BOARD_PAGE P
+          LEFT JOIN TCS_MBR C ON C.MBR_ID = P.CREATE_USER_ID
+          LEFT JOIN TCS_MBR U ON U.MBR_ID = P.UPDATE_USER_ID
+         WHERE P.BOARD_ID = #{boardId}
+           AND P.BOARD_PAGE_ID = #{boardPageId}
+           AND P.DEL_YN = 'N'
+    </select>
+
+    <select id="lockPage" resultType="com.encore.team2.board.service.BoardPageLock"
+            useCache="false" flushCache="true">
+        /* BoardMapper.lockPage */
+        SELECT PARENT_BOARD_PAGE_ID, VERSION_NO, DEL_YN, CREATE_USER_ID
+          FROM TCS_BOARD_PAGE
+         WHERE <include refid="pageKey"/>
+           FOR UPDATE
+    </select>
+
+    <select id="selectLiveChildCnt" resultType="int">
+        /* BoardMapper.selectLiveChildCnt */
+        SELECT COUNT(*)
+          FROM TCS_BOARD_PAGE
+         WHERE BOARD_ID = #{boardId}
+           AND PARENT_BOARD_PAGE_ID = #{boardPageId}
+           AND DEL_YN = 'N'
+    </select>
+
+    <select id="selectNewPageId" resultType="string" useCache="false" flushCache="true">
+        /* BoardMapper.selectNewPageId */
+        SELECT TRADE_COMPLIANCE_SYSTEM.FN_GET_BIZ_ID('TCS_BOARD_PAGE') FROM DUAL
+    </select>
+
+    <select id="selectNextSortNo" resultType="int">
+        /* BoardMapper.selectNextSortNo */
+        SELECT NVL(MAX(SORT_NO), 0) + 1
+          FROM TCS_BOARD_PAGE
+         WHERE BOARD_ID = #{boardId}
+        <choose>
+            <when test="parentBoardPageId != null">AND PARENT_BOARD_PAGE_ID = #{parentBoardPageId}</when>
+            <otherwise>AND PARENT_BOARD_PAGE_ID IS NULL</otherwise>
+        </choose>
+    </select>
+
+    <insert id="insertPage">
+        /* BoardMapper.insertPage */
+        INSERT INTO TCS_BOARD_PAGE
+               (BOARD_ID, BOARD_PAGE_ID, PARENT_BOARD_PAGE_ID, TITLE, CONTENT_TXT, SORT_NO,
+                CREATE_USER_ID, UPDATE_USER_ID)
+        VALUES (#{boardId}, #{boardPageId}, #{parentBoardPageId,jdbcType=VARCHAR}, #{title},
+                #{contentTxt,jdbcType=CLOB}, #{sortNo}, #{mbrId}, #{mbrId})
+    </insert>
+
+    <update id="updatePage">
+        /* BoardMapper.updatePage */
+        UPDATE TCS_BOARD_PAGE
+           SET TITLE = #{title},
+               CONTENT_TXT = #{contentTxt,jdbcType=CLOB},
+               CONTENT_FORMAT_CD = 'TIPTAP_JSON',
+               VERSION_NO = VERSION_NO + 1,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE <include refid="pageKey"/>
+           AND VERSION_NO = #{versionNo}
+           AND DEL_YN = 'N'
+    </update>
+
+    <update id="updateDelYn">
+        /* BoardMapper.updateDelYn */
+        UPDATE TCS_BOARD_PAGE
+           SET DEL_YN = #{delYn},
+               VERSION_NO = VERSION_NO + 1,
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE <include refid="pageKey"/>
+    </update>
+
+    <!-- 조회 수는 내용 수정이 아니라 UPDATE_DATE, UPDATE_USER_ID 를 바꾸지 않는다. -->
+    <update id="updateViewCnt">
+        /* BoardMapper.updateViewCnt */
+        UPDATE TCS_BOARD_PAGE
+           SET VIEW_CNT = VIEW_CNT + 1
+         WHERE <include refid="pageKey"/>
+           AND DEL_YN = 'N'
+    </update>
+
+    <insert id="insertVersion">
+        /* BoardMapper.insertVersion */
+        INSERT INTO TCS_BOARD_PAGE_VERSION
+               (BOARD_ID, BOARD_PAGE_ID, VERSION_NO, TITLE, CONTENT_TXT, CONTENT_FORMAT_CD,
+                CREATE_USER_ID, UPDATE_USER_ID)
+        SELECT BOARD_ID, BOARD_PAGE_ID, VERSION_NO, TITLE, CONTENT_TXT, CONTENT_FORMAT_CD,
+               #{mbrId}, #{mbrId}
+          FROM TCS_BOARD_PAGE
+         WHERE <include refid="pageKey"/>
+    </insert>
+
+    <select id="selectVersions" resultType="com.encore.team2.board.service.BoardVersionSummary">
+        /* BoardMapper.selectVersions */
+        SELECT V.VERSION_NO, V.TITLE, M.MBR_NM AS CREATE_USER_NM, V.CREATE_DATE
+          FROM TCS_BOARD_PAGE_VERSION V
+          LEFT JOIN TCS_MBR M ON M.MBR_ID = V.CREATE_USER_ID
+         WHERE V.BOARD_ID = #{boardId}
+           AND V.BOARD_PAGE_ID = #{boardPageId}
+         ORDER BY V.VERSION_NO DESC
+    </select>
+
+    <select id="selectVersion" resultType="com.encore.team2.board.service.BoardVersion">
+        /* BoardMapper.selectVersion */
+        SELECT VERSION_NO, TITLE, CONTENT_TXT, CONTENT_FORMAT_CD
+          FROM TCS_BOARD_PAGE_VERSION
+         WHERE <include refid="pageKey"/>
+           AND VERSION_NO = #{versionNo}
+    </select>
+
+    <sql id="commentColumns">
+        SELECT C.COMMENT_NO, C.PARENT_COMMENT_NO, C.CONTENT_TXT, C.DEL_YN, C.CREATE_USER_ID,
+               M.MBR_NM AS CREATE_USER_NM, C.CREATE_DATE
+          FROM TCS_BOARD_PAGE_COMMENT C
+          LEFT JOIN TCS_MBR M ON M.MBR_ID = C.CREATE_USER_ID
+         WHERE C.BOARD_ID = #{boardId}
+           AND C.BOARD_PAGE_ID = #{boardPageId}
+    </sql>
+
+    <select id="selectComments" resultType="com.encore.team2.board.service.BoardComment">
+        /* BoardMapper.selectComments */
+        <include refid="commentColumns"/>
+         ORDER BY C.COMMENT_NO
+    </select>
+
+    <select id="selectComment" resultType="com.encore.team2.board.service.BoardComment">
+        /* BoardMapper.selectComment */
+        <include refid="commentColumns"/>
+           AND C.COMMENT_NO = #{commentNo}
+    </select>
+
+    <select id="selectNextCommentNo" resultType="int" useCache="false" flushCache="true">
+        /* BoardMapper.selectNextCommentNo */
+        SELECT NVL(MAX(COMMENT_NO), 0) + 1
+          FROM TCS_BOARD_PAGE_COMMENT
+         WHERE <include refid="pageKey"/>
+    </select>
+
+    <insert id="insertComment">
+        /* BoardMapper.insertComment */
+        INSERT INTO TCS_BOARD_PAGE_COMMENT
+               (BOARD_ID, BOARD_PAGE_ID, COMMENT_NO, PARENT_COMMENT_NO, CONTENT_TXT, CREATE_USER_ID, UPDATE_USER_ID)
+        VALUES (#{boardId}, #{boardPageId}, #{commentNo}, #{parentCommentNo,jdbcType=NUMERIC},
+                #{contentTxt,jdbcType=CLOB}, #{mbrId}, #{mbrId})
+    </insert>
+
+    <update id="updateCommentDeleted">
+        /* BoardMapper.updateCommentDeleted */
+        UPDATE TCS_BOARD_PAGE_COMMENT
+           SET DEL_YN = 'Y',
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE <include refid="pageKey"/>
+           AND COMMENT_NO = #{commentNo}
+    </update>
+</mapper>
