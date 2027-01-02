@@ -172,6 +172,101 @@ class BoardDbTest {
         mvc.perform(get(page).header("Authorization", user)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void movingKeepsOrderAndBlocksCycles() throws Exception {
+        String user = login("owner");
+        String admin = login("boss");
+        String boardId = BoardTestData.board(jdbc, true);
+        String notice = BoardTestData.board(jdbc, false);
+        String pages = "/api/boards/" + boardId + "/pages";
+        String a = newPage(pages, "a", null, user);
+        String b = newPage(pages, "b", null, user);
+        String c = newPage(pages, "c", null, user);
+
+        // c 를 a 앞으로, b 를 a 의 하위로
+        move(pages, c, null, a, user);
+        move(pages, b, a, null, user);
+        assertEquals(java.util.List.of(b + ":" + a + ":1", c + ":null:1", a + ":null:2"), positions(boardId));
+        // 이력과 버전 번호는 그대로다.
+        assertEquals(Integer.valueOf(1), JsonPath.read(ok(get(pages + "/" + b), user), "$.data.versionNo"));
+        assertEquals(Integer.valueOf(1),
+                JsonPath.<java.util.List<?>>read(ok(get(pages + "/" + b + "/versions"), user), "$.data").size());
+
+        mvc.perform(json(put(pages + "/" + a + "/position"), position(b, null)).header("Authorization", user))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("INVALID_MOVE"));
+        mvc.perform(json(put(pages + "/" + a + "/position"), position(a, null)).header("Authorization", user))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("INVALID_MOVE"));
+        // 앞에 두려던 페이지가 그 층에 없으면 목록이 바뀐 것이다.
+        mvc.perform(json(put(pages + "/" + c + "/position"), position(null, b)).header("Authorization", user))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("TREE_CHANGED"));
+        // 다른 게시판의 페이지 밑으로는 옮길 수 없다.
+        String other = newPage("/api/boards/" + notice + "/pages", "n", null, admin);
+        mvc.perform(json(put(pages + "/" + c + "/position"), position(other, null)).header("Authorization", user))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("TREE_CHANGED"));
+        // 조회만 되는 게시판에서는 관리자만 옮긴다.
+        String noticePosition = "/api/boards/" + notice + "/pages/" + other + "/position";
+        forbidden(json(put(noticePosition), position(null, null)), user);
+        ok(json(put(noticePosition), position(null, null)), admin);
+    }
+
+    @Test
+    void purgeRemovesDeletedSubtreeAndKeepsAttachRecord() throws Exception {
+        String user = login("owner");
+        String admin = login("boss");
+        String boardId = BoardTestData.board(jdbc, true);
+        String pages = "/api/boards/" + boardId + "/pages";
+        String parent = newPage(pages, "상위", null, user);
+        String child = newPage(pages, "하위", parent, user);
+        String keep = newPage(pages, "남길 것", null, user);
+        ok(json(post(pages + "/" + child + "/comments"), Map.of("contentTxt", "댓글")), user);
+        jdbc.update("INSERT INTO TCS_BOARD_PAGE_ATTACH (BOARD_ID, BOARD_PAGE_ID, ATTACH_NO, ORIGINAL_FILE_NM, "
+                + "STORAGE_KEY, FILE_SIZE, MIME_TYPE, CREATE_USER_ID, UPDATE_USER_ID) "
+                + "VALUES (?, ?, 1, 'a.png', 'board/test/key', 1, 'image/png', 'test', 'test')", boardId, child);
+
+        mvc.perform(delete(pages + "/" + keep + "/permanent").header("Authorization", admin))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("NOT_DELETED"));
+        ok(delete(pages + "/" + child + "?versionNo=1"), user);
+        ok(delete(pages + "/" + parent + "?versionNo=1"), user);
+        forbidden(delete(pages + "/" + parent + "/permanent"), user);
+
+        String result = ok(delete(pages + "/" + parent + "/permanent"), admin);
+        assertEquals(Integer.valueOf(2), JsonPath.read(result, "$.data.pageCount"));
+        assertEquals(Integer.valueOf(1), JsonPath.read(result, "$.data.attachCount"));
+        for (String table : java.util.List.of("TCS_BOARD_PAGE", "TCS_BOARD_PAGE_VERSION", "TCS_BOARD_PAGE_COMMENT")) {
+            assertEquals(Integer.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM " + table
+                    + " WHERE BOARD_ID = ? AND BOARD_PAGE_ID IN (?, ?)", Integer.class, boardId, parent, child));
+        }
+        assertEquals("Y", jdbc.queryForObject("SELECT DEL_YN FROM TCS_BOARD_PAGE_ATTACH "
+                + "WHERE BOARD_ID = ? AND BOARD_PAGE_ID = ?", String.class, boardId, child));
+        mvc.perform(get(pages + "/" + child + "/attachments/1").header("Authorization", admin))
+                .andExpect(status().isNotFound());
+        ok(get(pages + "/" + keep), user);
+    }
+
+    private String newPage(String pages, String title, String parentId, String token) throws Exception {
+        Map<String, Object> body = new java.util.HashMap<>(Map.of("title", title, "contentTxt", doc(title)));
+        body.put("parentBoardPageId", parentId);
+        return JsonPath.read(ok(json(post(pages), body), token), "$.data.boardPageId");
+    }
+
+    private void move(String pages, String pageId, String parentId, String beforeId, String token) throws Exception {
+        ok(json(put(pages + "/" + pageId + "/position"), position(parentId, beforeId)), token);
+    }
+
+    private static Map<String, Object> position(String parentId, String beforeId) {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("parentBoardPageId", parentId);
+        body.put("beforeBoardPageId", beforeId);
+        return body;
+    }
+
+    /** "페이지:상위:정렬번호" 를 정렬 번호 순으로 */
+    private java.util.List<String> positions(String boardId) {
+        return jdbc.query("SELECT BOARD_PAGE_ID, PARENT_BOARD_PAGE_ID, SORT_NO FROM TCS_BOARD_PAGE "
+                + "WHERE BOARD_ID = ? ORDER BY SORT_NO, BOARD_PAGE_ID",
+                (rs, i) -> rs.getString(1) + ":" + rs.getString(2) + ":" + rs.getInt(3), boardId);
+    }
+
     private void forbidden(MockHttpServletRequestBuilder request, String token) throws Exception {
         mvc.perform(request.header("Authorization", token)).andExpect(status().isForbidden());
     }

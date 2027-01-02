@@ -302,6 +302,8 @@ API 는 화면이 이 서버에 요청을 보내는 주소입니다. "누가" �
 | `GET /api/trade/jobs/{jobId}` | 승인 회원 | 내 작업의 상태와 결과 |
 | `GET /api/boards`, `GET /api/boards/{boardId}/pages` | 승인 회원 + 게시판 조회 권한 | 게시판(할 수 있는 일 포함)과 페이지 트리 |
 | `POST /api/boards/{boardId}/pages`, `PUT .../pages/{pageId}` | 게시판 생성·수정 권한 | 페이지 만들기·저장. 먼저 고친 사람이 있으면 409 |
+| `PUT .../pages/{pageId}/position` | 게시판 수정 권한 | 순서·상위 페이지 바꾸기. 버전 이력은 남기지 않음 |
+| `DELETE .../pages/{pageId}/permanent` | 관리자 | 휴지통의 페이지 영구 삭제. 첨부 파일은 저장소에 남고 첨부 행이 정리 목록이 됨 |
 | `DELETE .../pages/{pageId}`, `POST .../{pageId}/restore`, `GET .../pages/deleted` | 작성자·관리자 | 삭제(숨김)와 복구. 하위 페이지가 있으면 삭제하지 않음 |
 | `GET .../{pageId}/versions[/{versionNo}]` | 승인 회원 | 버전 이력 |
 | `GET`·`POST .../{pageId}/comments`, `DELETE .../comments/{commentNo}` | 승인 회원 (삭제는 작성자·관리자) | 댓글 |

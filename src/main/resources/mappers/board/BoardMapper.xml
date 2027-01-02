@@ -43,6 +43,51 @@
          ORDER BY SORT_NO, BOARD_PAGE_ID
     </select>
 
+    <select id="lockBoard" resultType="string" useCache="false" flushCache="true">
+        /* BoardMapper.lockBoard */
+        SELECT BOARD_ID
+          FROM TCS_BOARD
+         WHERE BOARD_ID = #{boardId}
+           FOR UPDATE
+    </select>
+
+    <select id="selectPagePositions" resultType="com.encore.team2.board.service.BoardPagePosition"
+            useCache="false" flushCache="true">
+        /* BoardMapper.selectPagePositions */
+        SELECT BOARD_PAGE_ID, PARENT_BOARD_PAGE_ID, SORT_NO, DEL_YN
+          FROM TCS_BOARD_PAGE
+         WHERE BOARD_ID = #{boardId}
+         ORDER BY SORT_NO, BOARD_PAGE_ID
+    </select>
+
+    <!-- 위치만 바꾸는 것은 내용 수정이 아니라 VERSION_NO, UPDATE_DATE, UPDATE_USER_ID 를 바꾸지 않는다. -->
+    <update id="updatePosition">
+        /* BoardMapper.updatePosition */
+        UPDATE TCS_BOARD_PAGE
+           SET PARENT_BOARD_PAGE_ID = #{parentBoardPageId,jdbcType=VARCHAR},
+               SORT_NO = #{sortNo}
+         WHERE <include refid="pageKey"/>
+    </update>
+
+    <delete id="deleteVersions">
+        /* BoardMapper.deleteVersions */
+        DELETE FROM TCS_BOARD_PAGE_VERSION
+         WHERE <include refid="pageKey"/>
+    </delete>
+
+    <delete id="deleteComments">
+        /* BoardMapper.deleteComments */
+        DELETE FROM TCS_BOARD_PAGE_COMMENT
+         WHERE <include refid="pageKey"/>
+    </delete>
+
+    <delete id="deletePageRow">
+        /* BoardMapper.deletePageRow */
+        DELETE FROM TCS_BOARD_PAGE
+         WHERE <include refid="pageKey"/>
+           AND DEL_YN = 'Y'
+    </delete>
+
     <select id="selectDeletedPageNodes" resultType="com.encore.team2.board.service.BoardPageNode">
         /* BoardMapper.selectDeletedPageNodes */
         SELECT BOARD_PAGE_ID, PARENT_BOARD_PAGE_ID, TITLE, SORT_NO

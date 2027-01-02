@@ -4,8 +4,10 @@ import com.encore.team2.board.service.Board;
 import com.encore.team2.board.service.BoardCommentRequest;
 import com.encore.team2.board.service.BoardCommentView;
 import com.encore.team2.board.service.BoardPageDetail;
+import com.encore.team2.board.service.BoardPageMoveRequest;
 import com.encore.team2.board.service.BoardPageNode;
 import com.encore.team2.board.service.BoardPageRequest;
+import com.encore.team2.board.service.BoardPurgeResult;
 import com.encore.team2.board.service.BoardService;
 import com.encore.team2.board.service.BoardVersion;
 import com.encore.team2.board.service.BoardVersionSummary;
@@ -98,6 +100,20 @@ public class BoardController {
     public BoardPageDetail restore(@PathVariable("boardId") String boardId,
             @PathVariable("boardPageId") String boardPageId, @AuthenticationPrincipal Jwt jwt) {
         return service.updateRestore(boardId, boardPageId, jwt.getSubject());
+    }
+
+    /** PUT .../{boardPageId}/position — 순서·상위 페이지 바꾸기 */
+    @PutMapping("/{boardId}/pages/{boardPageId}/position")
+    public void move(@PathVariable("boardId") String boardId, @PathVariable("boardPageId") String boardPageId,
+            @RequestBody BoardPageMoveRequest request, @AuthenticationPrincipal Jwt jwt) {
+        service.updatePagePosition(boardId, boardPageId, request, jwt.getSubject());
+    }
+
+    /** DELETE .../{boardPageId}/permanent — 휴지통의 페이지 영구 삭제 (관리자) */
+    @DeleteMapping("/{boardId}/pages/{boardPageId}/permanent")
+    public BoardPurgeResult purge(@PathVariable("boardId") String boardId,
+            @PathVariable("boardPageId") String boardPageId, @AuthenticationPrincipal Jwt jwt) {
+        return service.deletePagePermanently(boardId, boardPageId, jwt.getSubject());
     }
 
     /** GET .../{boardPageId}/versions — 버전 이력 */

@@ -56,6 +56,15 @@
                 #{mbrId}, #{mbrId})
     </insert>
 
+    <update id="updateAttachRemained">
+        /* BoardAttachMapper.updateAttachRemained */
+        UPDATE TCS_BOARD_PAGE_ATTACH
+           SET DEL_YN = 'Y',
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE <include refid="pageKey"/>
+    </update>
+
     <update id="updateAttachDeleted">
         /* BoardAttachMapper.updateAttachDeleted */
         UPDATE TCS_BOARD_PAGE_ATTACH

@@ -2,9 +2,19 @@ package com.encore.team2.board.service;
 
 import com.encore.team2.auth.mapper.MemberMapper;
 import com.encore.team2.auth.service.Member;
+import com.encore.team2.board.mapper.BoardAttachMapper;
 import com.encore.team2.board.mapper.BoardMapper;
 import com.encore.team2.common.exception.ApiException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -14,7 +24,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * 위키형 게시판. 읽기·만들기·고치기·삭제는 게시판 메뉴의 권한(BoardAccess)을 따른다.
  * 삭제·복구는 그 권한이 있어도 작성자와 관리자만 한다. 댓글은 읽을 수 있으면 달 수 있다.
- * 저장·삭제·복구마다 버전 번호를 올리고 그때의 제목·본문을 이력에 남긴다.
+ * 저장·삭제·복구마다 버전 번호를 올리고 그때의 제목·본문을 이력에 남긴다. 위치 이동은 이력을 남기지 않는다.
+ * 트리 모양을 바꾸는 일(만들기·이동·삭제·복구·영구 삭제)은 게시판 행을 먼저 잠가 한 번에 하나씩 한다.
  *
  * @since 2027. 01. 02
  */
@@ -27,15 +38,19 @@ public class BoardService {
     static final int CONTENT_MAX_LENGTH = 200_000;
     static final int COMMENT_MAX_LENGTH = 2_000;
 
+    private static final Logger log = LoggerFactory.getLogger(BoardService.class);
+
     private final BoardMapper boardMapper;
+    private final BoardAttachMapper attachMapper;
     private final MemberMapper memberMapper;
     private final ObjectMapper objectMapper;
 
     private final BoardAccess access;
 
     public BoardService(BoardMapper boardMapper, MemberMapper memberMapper, ObjectMapper objectMapper,
-            BoardAccess access) {
+            BoardAccess access, BoardAttachMapper attachMapper) {
         this.access = access;
+        this.attachMapper = attachMapper;
         this.boardMapper = boardMapper;
         this.memberMapper = memberMapper;
         this.objectMapper = objectMapper;
@@ -78,6 +93,7 @@ public class BoardService {
         String title = title(request.title());
         checkContent(request.contentTxt());
         String parentId = request.parentBoardPageId();
+        boardMapper.lockBoard(boardId);
         // 상위 페이지를 잠가, 만드는 동안 상위가 삭제되지 않게 한다.
         if (parentId != null) {
             live(boardMapper.lockPage(boardId, parentId));
@@ -110,6 +126,7 @@ public class BoardService {
     /** 페이지를 숨긴다. 작성자·관리자만 할 수 있고 삭제하지 않은 하위 페이지가 있으면 409 HAS_CHILD */
     public void deletePage(String boardId, String boardPageId, Integer versionNo, String mbrId) {
         access.deletable(boardId, mbrId);
+        boardMapper.lockBoard(boardId);
         BoardPageLock page = live(boardMapper.lockPage(boardId, boardPageId));
         requireOwner(page.createUserId(), mbrId);
         if (versionNo == null || versionNo != page.versionNo()) {
@@ -125,6 +142,7 @@ public class BoardService {
     /** 삭제한 페이지를 되살린다. 작성자·관리자만 할 수 있고 상위 페이지가 삭제 상태면 409 PARENT_DELETED */
     public BoardPageDetail updateRestore(String boardId, String boardPageId, String mbrId) {
         access.deletable(boardId, mbrId);
+        boardMapper.lockBoard(boardId);
         BoardPageLock page = boardMapper.lockPage(boardId, boardPageId);
         if (page == null || !page.deleted()) {
             throw ApiException.notFound();
@@ -139,6 +157,98 @@ public class BoardService {
         boardMapper.updateDelYn(boardId, boardPageId, "N", mbrId);
         boardMapper.insertVersion(boardId, boardPageId, mbrId);
         return detail(boardId, boardPageId, mbrId);
+    }
+
+    /**
+     * 페이지를 다른 위치로 옮긴다. 수정 권한이 있어야 한다. 버전 번호와 수정 일시는 바꾸지 않는다.
+     * 자기 자신이나 하위 페이지 안이면 409 INVALID_MOVE, 그 사이 목록이 바뀌었으면 409 TREE_CHANGED
+     */
+    public void updatePagePosition(String boardId, String boardPageId, BoardPageMoveRequest request, String mbrId) {
+        access.updatable(boardId, mbrId);
+        boardMapper.lockBoard(boardId);
+        List<BoardPagePosition> all = boardMapper.selectPagePositions(boardId);
+        Map<String, BoardPagePosition> byId = byId(all);
+        BoardPagePosition page = byId.get(boardPageId);
+        if (page == null || page.deleted()) {
+            throw ApiException.notFound();
+        }
+        String parentId = request.parentBoardPageId();
+        if (parentId != null && (byId.get(parentId) == null || byId.get(parentId).deleted())) {
+            throw treeChanged();
+        }
+        // 새 상위에서 최상위까지 거슬러 올라가며 옮기는 페이지가 있는지 본다.
+        Set<String> seen = new HashSet<>();
+        for (String id = parentId; id != null && seen.add(id);) {
+            if (id.equals(boardPageId)) {
+                throw new ApiException(HttpStatus.CONFLICT, "INVALID_MOVE", "자기 자신이나 하위 페이지 안으로는 옮길 수 없습니다.");
+            }
+            BoardPagePosition parent = byId.get(id);
+            id = parent == null ? null : parent.parentBoardPageId();
+        }
+        // 옮겨 갈 층의 페이지(정렬 순)에 끼워 넣고 1부터 다시 번호를 매긴다.
+        List<BoardPagePosition> siblings = new ArrayList<>(all.stream()
+                .filter(p -> !p.deleted() && Objects.equals(p.parentBoardPageId(), parentId)
+                        && !p.boardPageId().equals(boardPageId))
+                .toList());
+        int index = siblings.size();
+        if (request.beforeBoardPageId() != null) {
+            index = siblings.stream().map(BoardPagePosition::boardPageId).toList()
+                    .indexOf(request.beforeBoardPageId());
+            if (index < 0) {
+                throw treeChanged();
+            }
+        }
+        siblings.add(index, page);
+        for (int i = 0; i < siblings.size(); i++) {
+            BoardPagePosition sibling = siblings.get(i);
+            if (sibling == page || sibling.sortNo() != i + 1) {
+                boardMapper.updatePosition(boardId, sibling.boardPageId(), parentId, i + 1);
+            }
+        }
+    }
+
+    /**
+     * 삭제한 페이지와 그 아래 삭제한 페이지를 이력·댓글까지 지운다. 관리자만 할 수 있고 되돌릴 수 없다.
+     * 첨부 파일은 서버가 저장소에서 지울 수 없어, 첨부 행을 남겨 정리할 목록으로 쓴다(페이지가 없는 첨부 행).
+     */
+    public BoardPurgeResult deletePagePermanently(String boardId, String boardPageId, String mbrId) {
+        access.readable(boardId, mbrId);
+        if (!admin(mbrId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 할 수 있습니다.");
+        }
+        boardMapper.lockBoard(boardId);
+        List<BoardPagePosition> all = boardMapper.selectPagePositions(boardId);
+        BoardPagePosition page = byId(all).get(boardPageId);
+        if (page == null) {
+            throw ApiException.notFound();
+        }
+        if (!page.deleted()) {
+            throw new ApiException(HttpStatus.CONFLICT, "NOT_DELETED", "휴지통에 있는 페이지만 영구 삭제할 수 있습니다.");
+        }
+        Set<String> ids = new HashSet<>(Set.of(boardPageId));
+        List<BoardPagePosition> targets = new ArrayList<>(List.of(page));
+        for (int i = 0; i < targets.size(); i++) {
+            String parentId = targets.get(i).boardPageId();
+            for (BoardPagePosition child : all) {
+                if (parentId.equals(child.parentBoardPageId()) && ids.add(child.boardPageId())) {
+                    targets.add(child);
+                }
+            }
+        }
+        if (targets.stream().anyMatch(target -> !target.deleted())) {
+            throw new ApiException(HttpStatus.CONFLICT, "HAS_CHILD", "삭제하지 않은 하위 페이지가 있습니다.");
+        }
+        int attachCount = 0;
+        for (BoardPagePosition target : targets) {
+            String id = target.boardPageId();
+            attachCount += attachMapper.updateAttachRemained(boardId, id, mbrId);
+            boardMapper.deleteVersions(boardId, id);
+            boardMapper.deleteComments(boardId, id);
+            boardMapper.deletePageRow(boardId, id);
+        }
+        log.info("게시판 페이지 영구 삭제: board={}, page={}, 페이지 {}개, 저장소에 남은 첨부 {}개",
+                boardId, boardPageId, targets.size(), attachCount);
+        return new BoardPurgeResult(targets.size(), attachCount);
     }
 
     /** 버전 이력(최신 순). 삭제한 페이지의 이력은 작성자·관리자만 본다. */
@@ -224,6 +334,14 @@ public class BoardService {
             throw ApiException.notFound();
         }
         return page;
+    }
+
+    private static Map<String, BoardPagePosition> byId(List<BoardPagePosition> pages) {
+        return pages.stream().collect(Collectors.toMap(BoardPagePosition::boardPageId, Function.identity()));
+    }
+
+    private static ApiException treeChanged() {
+        return new ApiException(HttpStatus.CONFLICT, "TREE_CHANGED", "다른 사람이 목록을 바꿨습니다. 새 목록에서 다시 옮겨 주세요.");
     }
 
     private boolean admin(String mbrId) {

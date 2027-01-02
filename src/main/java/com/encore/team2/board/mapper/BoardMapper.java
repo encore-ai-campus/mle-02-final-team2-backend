@@ -5,6 +5,7 @@ import com.encore.team2.board.service.BoardComment;
 import com.encore.team2.board.service.BoardPage;
 import com.encore.team2.board.service.BoardPageLock;
 import com.encore.team2.board.service.BoardPageNode;
+import com.encore.team2.board.service.BoardPagePosition;
 import com.encore.team2.board.service.BoardVersion;
 import com.encore.team2.board.service.BoardVersionSummary;
 import java.util.List;
@@ -26,6 +27,23 @@ public interface BoardMapper {
     Board selectBoard(@Param("boardId") String boardId, @Param("mbrId") String mbrId);
 
     List<BoardPageNode> selectPageNodes(@Param("boardId") String boardId);
+
+    /** 게시판 행을 트랜잭션이 끝날 때까지 잠근다. 트리 모양을 바꾸기 전에 부른다. */
+    String lockBoard(@Param("boardId") String boardId);
+
+    /** 삭제한 것까지 모든 페이지의 위치(정렬 순) */
+    List<BoardPagePosition> selectPagePositions(@Param("boardId") String boardId);
+
+    /** 상위 페이지와 정렬 번호만 바꾼다. */
+    int updatePosition(@Param("boardId") String boardId, @Param("boardPageId") String boardPageId,
+            @Param("parentBoardPageId") String parentBoardPageId, @Param("sortNo") int sortNo);
+
+    int deleteVersions(@Param("boardId") String boardId, @Param("boardPageId") String boardPageId);
+
+    int deleteComments(@Param("boardId") String boardId, @Param("boardPageId") String boardPageId);
+
+    /** 삭제한(DEL_YN='Y') 페이지 행을 지운다. */
+    int deletePageRow(@Param("boardId") String boardId, @Param("boardPageId") String boardPageId);
 
     /** 삭제한 페이지. admin 이 아니면 mbrId 가 만든 것만 */
     List<BoardPageNode> selectDeletedPageNodes(@Param("boardId") String boardId, @Param("mbrId") String mbrId,
