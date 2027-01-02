@@ -101,6 +101,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/boards/*/pages/*").access(members.approved())
                         .requestMatchers(HttpMethod.DELETE, "/api/boards/*/pages/*", "/api/boards/*/pages/*/comments/*")
                         .access(members.approved())
+                        // 게시판 첨부: 삭제 권한(올린 사람·관리자)은 BoardAttachService 가 확인한다.
+                        .requestMatchers(HttpMethod.GET, "/api/boards/*/pages/*/attachments",
+                                "/api/boards/*/pages/*/attachments/*").access(members.approved())
+                        .requestMatchers(HttpMethod.POST, "/api/boards/*/pages/*/attachments").access(members.approved())
+                        .requestMatchers(HttpMethod.DELETE, "/api/boards/*/pages/*/attachments/*")
+                        .access(members.approved())
                         // 업무 API 를 추가할 때는 .access(members.approved()) 로 등록한다.
                         // 등록하지 않은 요청: 토큰이 없으면 401, 유효한 토큰이 있어도 403
                         .anyRequest().denyAll())

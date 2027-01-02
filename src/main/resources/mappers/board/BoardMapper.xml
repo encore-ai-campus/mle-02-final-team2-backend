@@ -63,6 +63,13 @@
            FOR UPDATE
     </select>
 
+    <select id="selectPageState" resultType="com.encore.team2.board.service.BoardPageLock">
+        /* BoardMapper.selectPageState */
+        SELECT PARENT_BOARD_PAGE_ID, VERSION_NO, DEL_YN, CREATE_USER_ID
+          FROM TCS_BOARD_PAGE
+         WHERE <include refid="pageKey"/>
+    </select>
+
     <select id="selectLiveChildCnt" resultType="int">
         /* BoardMapper.selectLiveChildCnt */
         SELECT COUNT(*)

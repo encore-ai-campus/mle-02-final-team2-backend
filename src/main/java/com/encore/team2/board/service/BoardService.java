@@ -209,7 +209,7 @@ public class BoardService {
         if (boardMapper.selectPage(boardId, boardPageId) != null) {
             return;
         }
-        BoardPageLock deleted = boardMapper.lockPage(boardId, boardPageId);
+        BoardPageLock deleted = boardMapper.selectPageState(boardId, boardPageId);
         if (deleted == null) {
             throw ApiException.notFound();
         }

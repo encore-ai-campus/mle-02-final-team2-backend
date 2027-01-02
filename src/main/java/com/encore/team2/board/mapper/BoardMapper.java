@@ -36,6 +36,9 @@ public interface BoardMapper {
     /** 페이지 행을 트랜잭션이 끝날 때까지 잠그고 읽는다. 삭제한 페이지도 읽는다. */
     BoardPageLock lockPage(@Param("boardId") String boardId, @Param("boardPageId") String boardPageId);
 
+    /** 잠그지 않고 읽는다. 삭제한 페이지도 읽는다. */
+    BoardPageLock selectPageState(@Param("boardId") String boardId, @Param("boardPageId") String boardPageId);
+
     int selectLiveChildCnt(@Param("boardId") String boardId, @Param("boardPageId") String boardPageId);
 
     String selectNewPageId();
