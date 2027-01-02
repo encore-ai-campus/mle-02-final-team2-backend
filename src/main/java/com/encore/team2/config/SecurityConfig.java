@@ -98,8 +98,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/boards/*/pages", "/api/boards/*/pages/*/views",
                                 "/api/boards/*/pages/*/restore", "/api/boards/*/pages/*/comments")
                         .access(members.approved())
-                        .requestMatchers(HttpMethod.PUT, "/api/boards/*/pages/*").access(members.approved())
-                        .requestMatchers(HttpMethod.DELETE, "/api/boards/*/pages/*", "/api/boards/*/pages/*/comments/*")
+                        .requestMatchers(HttpMethod.PUT, "/api/boards/*/pages/*", "/api/boards/*/pages/*/position")
+                        .access(members.approved())
+                        .requestMatchers(HttpMethod.DELETE, "/api/boards/*/pages/*", "/api/boards/*/pages/*/comments/*",
+                                "/api/boards/*/pages/*/permanent")
                         .access(members.approved())
                         // 게시판 첨부: 삭제 권한(올린 사람·관리자)은 BoardAttachService 가 확인한다.
                         .requestMatchers(HttpMethod.GET, "/api/boards/*/pages/*/attachments",
