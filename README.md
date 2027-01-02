@@ -109,6 +109,7 @@ src/main/java/com/encore/team2/
   admin/     회원 승인·거절, 관리자 OTP
   menu/      권한에 따른 메뉴 조회
   trade/     질문·사진을 AI 서버에 전달
+  board/     위키형 게시판
   system/    상태 확인
   config/    보안, 트랜잭션, 설정 값
   common/    공통 응답, 예외, 유틸
@@ -199,6 +200,15 @@ OTP 확인 요청은 다음 순서로 지나갑니다.
 
 사진 요청은 `TradeController` → `TradePhotoService` → `FastApiClient` 순서로 지나갑니다.
 
+### board: 게시판
+
+| 파일 | 역할 |
+|---|---|
+| `controller/BoardController.java` | 게시판 API 를 받습니다 |
+| `service/BoardService.java` | 저장 충돌, 삭제·복구 권한, 버전 이력, 댓글 규칙을 처리합니다 |
+| `service/Board*.java` | 조회 결과와 요청 값을 담습니다 |
+| `mapper/BoardMapper.java` | 게시판 테이블(`TCS_BOARD*`)을 읽고 씁니다 |
+
 ### system: 상태 확인
 
 서버가 켜져 있는지 알려 줍니다.
@@ -262,6 +272,7 @@ Java 코드가 아닌 파일을 둡니다.
 | `application-db.properties` | DB 를 켤 때 추가로 읽는 설정입니다 |
 | `application-secret.properties.sample` | 비밀 설정 파일의 빈 예시입니다 |
 | `mappers/auth/MemberMapper.xml`, `mappers/admin/OtpMapper.xml` | `mapper` 가 실행하는 SQL 입니다 |
+| `mappers/board/BoardMapper.xml` | 게시판 SQL 입니다 |
 | `logback-spring.xml`, `spy.properties` | 로그 출력 방식입니다 |
 
 **다른 패키지와의 연결:** `config` 가 설정을 읽고, `auth`·`admin` 의 `mapper` 가 XML 의 SQL 을 실행합니다. 서버가 시작할 때 설정을 먼저 읽고, DB 가 필요한 요청에서 SQL 이 실행됩니다.
@@ -282,6 +293,12 @@ API 는 화면이 이 서버에 요청을 보내는 주소입니다. "누가" �
 | `GET /api/menus` | 승인 회원 | 내 권한으로 볼 수 있는 메뉴 |
 | `POST /api/trade/jobs` | 승인 회원 | 질문 접수 (202) |
 | `GET /api/trade/jobs/{jobId}` | 승인 회원 | 내 작업의 상태와 결과 |
+| `GET /api/boards`, `GET /api/boards/{boardId}/pages` | 승인 회원 | 게시판과 페이지 트리 |
+| `POST /api/boards/{boardId}/pages`, `PUT .../pages/{pageId}` | 승인 회원 | 페이지 만들기·저장. 먼저 고친 사람이 있으면 409 |
+| `DELETE .../pages/{pageId}`, `POST .../{pageId}/restore`, `GET .../pages/deleted` | 작성자·관리자 | 삭제(숨김)와 복구. 하위 페이지가 있으면 삭제하지 않음 |
+| `GET .../{pageId}/versions[/{versionNo}]` | 승인 회원 | 버전 이력 |
+| `GET`·`POST .../{pageId}/comments`, `DELETE .../comments/{commentNo}` | 승인 회원 (삭제는 작성자·관리자) | 댓글 |
+| `POST .../{pageId}/views` | 승인 회원 | 조회 수 증가 |
 | `GET /api/trade/sources` | 승인 회원 | 근거 자료의 출처 |
 | `POST /api/trade/photos` | 승인 회원 | 사진에서 품명·재질·용도 읽기 |
 | `GET /api/admin/otp` | 관리자 | OTP 등록·확인 여부 |
