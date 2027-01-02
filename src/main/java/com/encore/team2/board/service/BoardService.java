@@ -12,7 +12,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 위키형 게시판. 승인된 회원은 누구나 페이지를 만들고 고친다. 삭제·복구는 작성자와 관리자만 한다.
+ * 위키형 게시판. 읽기·만들기·고치기·삭제는 게시판 메뉴의 권한(BoardAccess)을 따른다.
+ * 삭제·복구는 그 권한이 있어도 작성자와 관리자만 한다. 댓글은 읽을 수 있으면 달 수 있다.
  * 저장·삭제·복구마다 버전 번호를 올리고 그때의 제목·본문을 이력에 남긴다.
  *
  * @since 2027. 01. 02
@@ -30,43 +31,50 @@ public class BoardService {
     private final MemberMapper memberMapper;
     private final ObjectMapper objectMapper;
 
-    public BoardService(BoardMapper boardMapper, MemberMapper memberMapper, ObjectMapper objectMapper) {
+    private final BoardAccess access;
+
+    public BoardService(BoardMapper boardMapper, MemberMapper memberMapper, ObjectMapper objectMapper,
+            BoardAccess access) {
+        this.access = access;
         this.boardMapper = boardMapper;
         this.memberMapper = memberMapper;
         this.objectMapper = objectMapper;
     }
 
-    /** 사용 중인 게시판 목록 */
-    public List<Board> selectBoards() {
-        return boardMapper.selectBoards();
+    /** 회원이 읽을 수 있는 게시판 목록 */
+    public List<Board> selectBoards(String mbrId) {
+        return access.boards(mbrId);
     }
 
     /** 삭제하지 않은 페이지 전체. 게시판이 없으면 404 */
-    public List<BoardPageNode> selectPageTree(String boardId) {
-        requireBoard(boardId);
+    public List<BoardPageNode> selectPageTree(String boardId, String mbrId) {
+        access.readable(boardId, mbrId);
         return boardMapper.selectPageNodes(boardId);
     }
 
     /** 삭제한 페이지 중 요청한 회원이 복구할 수 있는 것. 관리자는 전부 */
     public List<BoardPageNode> selectDeletedPages(String boardId, String mbrId) {
-        requireBoard(boardId);
+        if (!access.readable(boardId, mbrId).canDelete()) {
+            return List.of();
+        }
         return boardMapper.selectDeletedPageNodes(boardId, mbrId, admin(mbrId));
     }
 
     /** 페이지 한 건. 없거나 삭제한 페이지면 404 */
     public BoardPageDetail selectPage(String boardId, String boardPageId, String mbrId) {
-        requireBoard(boardId);
+        access.readable(boardId, mbrId);
         return detail(boardId, boardPageId, mbrId);
     }
 
     /** 조회 수를 1 늘린다. 수정 일시·수정자는 바꾸지 않는다. */
-    public void updateViewCnt(String boardId, String boardPageId) {
+    public void updateViewCnt(String boardId, String boardPageId, String mbrId) {
+        access.readable(boardId, mbrId);
         boardMapper.updateViewCnt(boardId, boardPageId);
     }
 
     /** 새 페이지를 만들고 버전 1 을 이력에 남긴다. 상위 페이지가 없거나 삭제됐으면 404 */
     public BoardPageDetail insertPage(String boardId, BoardPageRequest request, String mbrId) {
-        requireBoard(boardId);
+        access.creatable(boardId, mbrId);
         String title = title(request.title());
         checkContent(request.contentTxt());
         String parentId = request.parentBoardPageId();
@@ -83,7 +91,7 @@ public class BoardService {
 
     /** 제목·본문을 저장한다. 읽은 뒤에 다른 사람이 저장했으면 409 VERSION_CONFLICT */
     public BoardPageDetail updatePage(String boardId, String boardPageId, BoardPageRequest request, String mbrId) {
-        requireBoard(boardId);
+        access.updatable(boardId, mbrId);
         String title = title(request.title());
         checkContent(request.contentTxt());
         if (request.versionNo() == null) {
@@ -101,7 +109,7 @@ public class BoardService {
 
     /** 페이지를 숨긴다. 작성자·관리자만 할 수 있고 삭제하지 않은 하위 페이지가 있으면 409 HAS_CHILD */
     public void deletePage(String boardId, String boardPageId, Integer versionNo, String mbrId) {
-        requireBoard(boardId);
+        access.deletable(boardId, mbrId);
         BoardPageLock page = live(boardMapper.lockPage(boardId, boardPageId));
         requireOwner(page.createUserId(), mbrId);
         if (versionNo == null || versionNo != page.versionNo()) {
@@ -116,7 +124,7 @@ public class BoardService {
 
     /** 삭제한 페이지를 되살린다. 작성자·관리자만 할 수 있고 상위 페이지가 삭제 상태면 409 PARENT_DELETED */
     public BoardPageDetail updateRestore(String boardId, String boardPageId, String mbrId) {
-        requireBoard(boardId);
+        access.deletable(boardId, mbrId);
         BoardPageLock page = boardMapper.lockPage(boardId, boardPageId);
         if (page == null || !page.deleted()) {
             throw ApiException.notFound();
@@ -151,7 +159,7 @@ public class BoardService {
 
     /** 페이지의 댓글(번호 순) */
     public List<BoardCommentView> selectComments(String boardId, String boardPageId, String mbrId) {
-        requireBoard(boardId);
+        access.readable(boardId, mbrId);
         detail(boardId, boardPageId, mbrId);
         boolean admin = admin(mbrId);
         return boardMapper.selectComments(boardId, boardPageId).stream()
@@ -161,7 +169,7 @@ public class BoardService {
 
     /** 댓글을 단다. 답글은 한 단계만 된다. */
     public void insertComment(String boardId, String boardPageId, BoardCommentRequest request, String mbrId) {
-        requireBoard(boardId);
+        access.readable(boardId, mbrId);
         String content = request.contentTxt() == null ? "" : request.contentTxt().strip();
         if (content.isEmpty() || content.length() > COMMENT_MAX_LENGTH) {
             throw ApiException.invalid();
@@ -181,7 +189,7 @@ public class BoardService {
 
     /** 댓글을 숨긴다. 작성자·관리자만 할 수 있다. */
     public void deleteComment(String boardId, String boardPageId, int commentNo, String mbrId) {
-        requireBoard(boardId);
+        access.readable(boardId, mbrId);
         BoardComment comment = boardMapper.selectComment(boardId, boardPageId, commentNo);
         if (comment == null || comment.deleted()) {
             throw ApiException.notFound();
@@ -190,22 +198,17 @@ public class BoardService {
         boardMapper.updateCommentDeleted(boardId, boardPageId, commentNo, mbrId);
     }
 
-    private void requireBoard(String boardId) {
-        if (boardMapper.selectBoard(boardId) == null) {
-            throw ApiException.notFound();
-        }
-    }
-
     private BoardPageDetail detail(String boardId, String boardPageId, String mbrId) {
         BoardPage page = boardMapper.selectPage(boardId, boardPageId);
         if (page == null) {
             throw ApiException.notFound();
         }
-        return BoardPageDetail.of(page, page.createUserId().equals(mbrId) || admin(mbrId));
+        boolean ownerOrAdmin = page.createUserId().equals(mbrId) || admin(mbrId);
+        return BoardPageDetail.of(page, ownerOrAdmin && access.readable(boardId, mbrId).canDelete());
     }
 
     private void requireHistory(String boardId, String boardPageId, String mbrId) {
-        requireBoard(boardId);
+        access.readable(boardId, mbrId);
         if (boardMapper.selectPage(boardId, boardPageId) != null) {
             return;
         }

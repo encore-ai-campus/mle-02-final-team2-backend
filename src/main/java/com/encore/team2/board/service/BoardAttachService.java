@@ -28,7 +28,11 @@ public class BoardAttachService {
     private final BoardAttachMapper attachMapper;
     private final MemberMapper memberMapper;
 
-    public BoardAttachService(BoardMapper boardMapper, BoardAttachMapper attachMapper, MemberMapper memberMapper) {
+    private final BoardAccess access;
+
+    public BoardAttachService(BoardMapper boardMapper, BoardAttachMapper attachMapper, MemberMapper memberMapper,
+            BoardAccess access) {
+        this.access = access;
         this.boardMapper = boardMapper;
         this.attachMapper = attachMapper;
         this.memberMapper = memberMapper;
@@ -36,10 +40,10 @@ public class BoardAttachService {
 
     /** 삭제하지 않은 페이지의 첨부 목록 */
     public List<BoardAttachView> selectAttaches(String boardId, String boardPageId, String mbrId) {
-        requireReadable(boardId, boardPageId, mbrId);
+        boolean canDelete = requireReadable(boardId, boardPageId, mbrId).canDelete();
         boolean admin = admin(mbrId);
         return attachMapper.selectAttaches(boardId, boardPageId).stream()
-                .map(a -> BoardAttachView.of(a, admin || a.createUserId().equals(mbrId)))
+                .map(a -> BoardAttachView.of(a, canDelete && (admin || a.createUserId().equals(mbrId))))
                 .toList();
     }
 
@@ -50,8 +54,8 @@ public class BoardAttachService {
     }
 
     /** 올리기 전 확인. 저장소에 보낸 뒤 버려지는 파일을 줄인다. */
-    public void selectUploadCheck(String boardId, String boardPageId, long fileSize) {
-        requireBoard(boardId);
+    public void selectUploadCheck(String boardId, String boardPageId, long fileSize, String mbrId) {
+        access.creatable(boardId, mbrId);
         if (boardMapper.selectPage(boardId, boardPageId) == null) {
             throw ApiException.notFound();
         }
@@ -61,6 +65,7 @@ public class BoardAttachService {
     /** 저장소에 올린 파일을 기록한다. 페이지 행을 잠가 첨부 번호와 개수가 어긋나지 않게 한다. */
     public BoardAttachView insertAttach(String boardId, String boardPageId, String fileName, String storageKey,
             long fileSize, String mimeType, String mbrId) {
+        Board board = access.creatable(boardId, mbrId);
         BoardPageLock page = boardMapper.lockPage(boardId, boardPageId);
         if (page == null || page.deleted()) {
             throw ApiException.notFound();
@@ -68,11 +73,12 @@ public class BoardAttachService {
         requireRoom(boardId, boardPageId, fileSize);
         int attachNo = attachMapper.selectNextAttachNo(boardId, boardPageId);
         attachMapper.insertAttach(boardId, boardPageId, attachNo, fileName, storageKey, fileSize, mimeType, mbrId);
-        return BoardAttachView.of(attachMapper.selectAttach(boardId, boardPageId, attachNo), true);
+        return BoardAttachView.of(attachMapper.selectAttach(boardId, boardPageId, attachNo), board.canDelete());
     }
 
-    /** 첨부를 숨긴다. 올린 사람과 관리자만 할 수 있다. 저장소의 파일은 남는다. */
+    /** 첨부를 숨긴다. 게시판의 삭제 권한이 있는 올린 사람과 관리자만 할 수 있다. 저장소의 파일은 남는다. */
     public void deleteAttach(String boardId, String boardPageId, int attachNo, String mbrId) {
+        access.deletable(boardId, mbrId);
         requireReadable(boardId, boardPageId, mbrId);
         BoardAttach attach = requireAttach(boardId, boardPageId, attachNo);
         if (!attach.createUserId().equals(mbrId) && !admin(mbrId)) {
@@ -98,18 +104,13 @@ public class BoardAttachService {
         }
     }
 
-    private void requireBoard(String boardId) {
-        if (boardMapper.selectBoard(boardId) == null) {
-            throw ApiException.notFound();
-        }
-    }
-
-    private void requireReadable(String boardId, String boardPageId, String mbrId) {
-        requireBoard(boardId);
+    private Board requireReadable(String boardId, String boardPageId, String mbrId) {
+        Board board = access.readable(boardId, mbrId);
         BoardPageLock page = boardMapper.selectPageState(boardId, boardPageId);
         if (page == null || (page.deleted() && !page.createUserId().equals(mbrId) && !admin(mbrId))) {
             throw ApiException.notFound();
         }
+        return board;
     }
 
     private boolean admin(String mbrId) {
