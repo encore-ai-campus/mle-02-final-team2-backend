@@ -43,6 +43,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 - 컬럼은 표준 약어를 쓴다. 사전에 없는 약어는 먼저 아래 목록에 올리고 확인받는다.
 - 모든 테이블에 PK 를 둔다. 식별자는 `<대상>_ID`, 타입 `VARCHAR2(20 CHAR)`. 자식 테이블은 부모 PK 전체를 앞쪽에 승계하고 이름·타입·길이를 같게 한다.
 - 물리 FK 와 업무용 CHECK 는 만들지 않는다 (예외는 승인 필요). 관계는 문서에 적고 애플리케이션이 검증한다. 기본 제약은 PK, NOT NULL, 필요한 UNIQUE 다.
+- 참/거짓 컬럼은 `*_YN VARCHAR2(1 CHAR)`, 값은 `'Y'`/`'N'` 이고 `CK_<테이블>_<컬럼>` CHECK 를 둔다 (승인된 예외). `BOOLEAN` 은 쓰지 않는다.
 - 외부 시스템의 ID(예: 구글 `sub`)는 PK 로 쓰지 않고 일반 컬럼 + UNIQUE 로 둔다.
 - 모든 테이블과 컬럼에 짧은 한글 명사형 `COMMENT ON` 을 단다.
 - 관리 컬럼 4개를 마지막에 둔다: `CREATE_DATE`, `CREATE_USER_ID`, `UPDATE_DATE`, `UPDATE_USER_ID`. 모두 NOT NULL, 일시 기본값 `SYSTIMESTAMP`, 사용자 ID 는 애플리케이션이 넣는다.
@@ -69,7 +70,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 | DESCRIPTION | DESC | IDENTIFIER | ID |
 | SEQUENCE | SEQ | | |
 
-이 프로젝트에서 새로 쓴 약어: MEMBER=`MBR`, LOGIN=`LGN`, EMAIL=`EML`, SUBJECT=`SUB`, APPROVAL=`APRV`, CONSULTATION=`CNSL`, EVALUATION=`EVAL`, ENGINE=`ENGN`, QUESTION=`QSTN`, ANSWER=`ANS`, CHOICE=`CHC`, RESPONSE=`RESP`, CORRECT=`CRCT`, EMBEDDING=`EMBD`, SEARCH=`SRCH`, TEXT=`TXT`, CREATE=`CRT`, UPDATE=`UPD`, DATETIME=`DT` (`STATUS`, `ROLE`, `LLM` 은 그대로)
+이 프로젝트에서 새로 쓴 약어: MEMBER=`MBR`, LOGIN=`LGN`, EMAIL=`EML`, SUBJECT=`SUB`, APPROVAL=`APRV`, CONSULTATION=`CNSL`, EVALUATION=`EVAL`, ENGINE=`ENGN`, QUESTION=`QSTN`, ANSWER=`ANS`, CHOICE=`CHC`, RESPONSE=`RESP`, CORRECT=`CRCT`, EMBEDDING=`EMBD`, SEARCH=`SRCH`, TEXT=`TXT`, CREATE=`CRT`, UPDATE=`UPD`, DATETIME=`DT`, DELETE=`DEL`, YES/NO=`YN`, SECRET=`SCRT`, ENCRYPT=`ENC`, CONFIRM=`CNFM`, COUNT=`CNT`, RECOVERY=`RCVR` (`STATUS`, `ROLE`, `LLM` 은 그대로)
 
 ## 코드 규칙
 

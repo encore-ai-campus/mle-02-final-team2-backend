@@ -15,6 +15,7 @@
 |---|---|
 | `01_create_tables.sql` | 회원·OTP 테이블, 시퀀스(번호를 차례로 내주는 객체), 코멘트를 만듭니다 |
 | `02_create_id_function.sql` | 업무 ID 를 만드는 함수를 만듭니다 |
+| `03_create_menu_role_tables.sql` | 메뉴·권한 테이블, 인덱스, 코멘트를 만듭니다 |
 
 > **새 `TCS_` 테이블이나 시퀀스를 만들면 접속 계정 권한과 별명도 함께 줘야 합니다.**
 
@@ -35,6 +36,20 @@
 - `TCS_MBR_OTP` 의 PK 는 `(MBR_ID, OTP_NO)` 입니다. `OTP_NO` 는 `SEQ_TCS_MBR_OTP` 로 부여합니다. `OTP_STATUS_CD` 는 `PENDING`, `ACTIVE`, `REVOKED` 중 하나입니다.
 - `TCS_MBR_OTP_RCVR` 의 PK 는 `(MBR_ID, OTP_NO, RCVR_NO)` 입니다. 복구 코드가 유출되지 않게 해시(되돌릴 수 없게 바꾼 값)만 저장합니다.
 - `RCVR_NO` 는 `SEQ_TCS_MBR_OTP_RCVR` 로 부여합니다. 행은 지우지 않습니다.
+
+## 메뉴·권한
+
+| 테이블 | 한 행 | PK |
+|---|---|---|
+| `TCS_ROLE` | 권한 하나 (`ROLE_ADMIN`, `ROLE_USER`) | `ROLE_ID` |
+| `TCS_MENU` | 메뉴 하나. 대메뉴는 `PARENT_MENU_ID` 가 없습니다 | `MENU_ID` |
+| `TCS_REL_ROLE_MENU` | 권한별 메뉴 허용 (조회·등록·수정·삭제) | `ROLE_ID, MENU_ID` |
+| `TCS_REL_MBR_ROLE` | 회원별 권한 | `MBR_ID, ROLE_ID` |
+
+- `ROLE_ID`, `MENU_ID` 는 사람이 정하는 코드라 시퀀스를 쓰지 않습니다.
+- 참/거짓은 `*_YN` 컬럼에 `Y`/`N` 으로 두고 CHECK 로 값을 막습니다. 업무용 CHECK 를 두지 않는 규칙의 승인된 예외입니다.
+- 행은 지우지 않고 `USE_YN = 'N'` 으로 회수합니다.
+- 지금은 회원의 `ROLE_CD` 와 `TCS_REL_MBR_ROLE` 을 함께 기록하고, 권한 판정은 `ROLE_CD` 로 합니다.
 
 ## 업무 ID
 
