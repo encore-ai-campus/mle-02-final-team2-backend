@@ -47,12 +47,15 @@ public class AuthService {
         }
         Member member = memberMapper.selectBySub(user.sub());
         // 이메일은 구글이 확인한 값만 여기까지 온다 (GoogleTokenVerifier).
-        int changed = adminProperties.contains(user.email())
-                ? memberMapper.updateAdmin(member.mbrId())
-                : memberMapper.updateNotAdmin(member.mbrId());
+        if (adminProperties.contains(user.email())) {
+            memberMapper.updateAdmin(member.mbrId());
+        } else {
+            memberMapper.updateNotAdmin(member.mbrId());
+        }
         // 같은 트랜잭션에서 권한 매핑에도 기록한다. 로그인할 때마다 맞추므로 빠진 행은 다시 채워진다.
         memberMapper.mergeRoles(member.mbrId());
-        return changed == 0 ? member : memberMapper.selectById(member.mbrId());
+        // 권한은 매핑에서 읽으므로 기록한 뒤에 다시 조회한다.
+        return memberMapper.selectById(member.mbrId());
     }
 
     /** 토큰의 회원 ID 로 회원을 조회한다. */

@@ -2,6 +2,15 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.encore.team2.auth.mapper.MemberMapper">
 
+    <!-- 권한 판정 기준은 TCS_REL_MBR_ROLE 이다. TCS_MBR.ROLE_CD 는 계속 같이 기록하지만 조회에는 쓰지 않는다. -->
+    <sql id="roleCd">
+        CASE WHEN EXISTS (SELECT 1
+                                  FROM TCS_REL_MBR_ROLE MR
+                                  JOIN TCS_ROLE R ON R.ROLE_ID = MR.ROLE_ID AND R.USE_YN = 'Y'
+                                 WHERE MR.MBR_ID = M.MBR_ID AND MR.ROLE_ID = 'ROLE_ADMIN' AND MR.USE_YN = 'Y')
+                    THEN 'ADMIN' ELSE 'USER' END AS ROLE_CD
+    </sql>
+
     <update id="updateLogin">
         /* MemberMapper.updateLogin */
         UPDATE TCS_MBR
@@ -27,16 +36,18 @@
 
     <select id="selectBySub" resultType="com.encore.team2.auth.service.Member">
         /* MemberMapper.selectBySub */
-        SELECT MBR_ID, EML, MBR_NM, APRV_STATUS_CD, ROLE_CD
-          FROM TCS_MBR
-         WHERE GOOGLE_SUB_ID = #{sub}
+        SELECT M.MBR_ID, M.EML, M.MBR_NM, M.APRV_STATUS_CD,
+               <include refid="roleCd"/>
+          FROM TCS_MBR M
+         WHERE M.GOOGLE_SUB_ID = #{sub}
     </select>
 
     <select id="selectById" resultType="com.encore.team2.auth.service.Member">
         /* MemberMapper.selectById */
-        SELECT MBR_ID, EML, MBR_NM, APRV_STATUS_CD, ROLE_CD
-          FROM TCS_MBR
-         WHERE MBR_ID = #{mbrId}
+        SELECT M.MBR_ID, M.EML, M.MBR_NM, M.APRV_STATUS_CD,
+               <include refid="roleCd"/>
+          FROM TCS_MBR M
+         WHERE M.MBR_ID = #{mbrId}
     </select>
 
     <update id="updateAdmin">
@@ -87,12 +98,13 @@
 
     <select id="selectList" resultType="com.encore.team2.admin.service.MemberSummary">
         /* MemberMapper.selectList */
-        SELECT MBR_ID, EML, MBR_NM, CREATE_DATE, LAST_LGN_AT, APRV_STATUS_CD, ROLE_CD
-          FROM TCS_MBR
+        SELECT M.MBR_ID, M.EML, M.MBR_NM, M.CREATE_DATE, M.LAST_LGN_AT, M.APRV_STATUS_CD,
+               <include refid="roleCd"/>
+          FROM TCS_MBR M
         <where>
             <if test="status != null">APRV_STATUS_CD = #{status}</if>
         </where>
-         ORDER BY CREATE_DATE DESC, MBR_ID DESC
+         ORDER BY M.CREATE_DATE DESC, M.MBR_ID DESC
     </select>
 
     <update id="updateApproval">

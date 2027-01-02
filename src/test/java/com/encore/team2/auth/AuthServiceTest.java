@@ -33,6 +33,7 @@ class AuthServiceTest {
     void existingMemberIsNotInsertedAgain() {
         when(mapper.updateLogin("sub-1", "a@example.com", "이름")).thenReturn(1);
         when(mapper.selectBySub("sub-1")).thenReturn(member);
+        when(mapper.selectById(member.mbrId())).thenReturn(member);
 
         assertEquals(member, service.syncMember(user));
         verify(mapper, never()).insertMember(any(), any(), any(), any());
@@ -43,6 +44,7 @@ class AuthServiceTest {
     void unknownSubIsRegisteredWithNewId() {
         when(mapper.selectNewMbrId()).thenReturn("20261231_000001");
         when(mapper.selectBySub("sub-1")).thenReturn(member);
+        when(mapper.selectById(member.mbrId())).thenReturn(member);
 
         assertEquals(member, service.syncMember(user));
         verify(mapper).insertMember("20261231_000001", "sub-1", "a@example.com", "이름");
@@ -72,6 +74,7 @@ class AuthServiceTest {
         InOrder order = inOrder(mapper);
         order.verify(mapper).updateNotAdmin(member.mbrId());
         order.verify(mapper).mergeRoles(member.mbrId());
+        order.verify(mapper).selectById(member.mbrId());
     }
 
     @Test
