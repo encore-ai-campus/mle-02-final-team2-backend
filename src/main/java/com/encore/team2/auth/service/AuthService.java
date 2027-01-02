@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 @Profile("db")
 public class AuthService {
 
-    // TEAM2_MBR.MBR_NM 의 길이 (글자 수)
+    // TCS_MBR.MBR_NM 의 길이 (글자 수)
     private static final int NAME_MAX_LENGTH = 100;
 
     private final MemberMapper memberMapper;

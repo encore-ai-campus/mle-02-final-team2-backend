@@ -26,7 +26,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 1. 화면이 Google Identity Services 로 구글 ID 토큰을 받는다.
 2. `POST /api/auth/google` 로 백엔드에 보낸다.
 3. 백엔드가 구글 공식 라이브러리로 서명, 대상(aud), 만료, 발급자를 검증한다.
-4. 구글 `sub` 로 Oracle `TEAM2_MBR` 를 조회하고 없으면 가입시킨다.
+4. 구글 `sub` 로 Oracle `TCS_MBR` 를 조회하고 없으면 가입시킨다.
 5. 백엔드가 자체 JWT(HS256, 1시간, sub = 회원 ID)를 발급한다. 이후 API 는 `Authorization: Bearer` 로 인증한다.
 
 - 화면은 토큰을 `sessionStorage` 에 둔다. 리프레시 토큰은 없고, 로그아웃은 브라우저에서 토큰을 버린다.
@@ -34,9 +34,11 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 
 ## DB 설계 규칙 (요약)
 
-**테이블을 먼저 설계해 확인받은 뒤 코드를 쓴다.** DDL 파일은 백엔드 저장소 `database/oracle/final_team2/` 에 둔다.
+**테이블을 먼저 설계해 확인받은 뒤 코드를 쓴다.** DDL 파일은 백엔드 저장소 `database/oracle/trade_compliance_system/` 에 둔다.
 
-- 스키마 `FINAL_TEAM2`, 테이블 접두어 `TEAM2_`. 대문자와 밑줄만 쓰고 큰따옴표 식별자는 쓰지 않는다.
+- 테이블 접두어는 스키마 이름 단어의 앞글자다 (`TRADE_COMPLIANCE_ASSISTANT`=`TCA_`, `TRADE_COMPLIANCE_SYSTEM`=`TCS_`). 대문자와 밑줄만 쓰고 큰따옴표 식별자는 쓰지 않는다.
+- 회원·권한·OTP·게시판 같은 시스템 공통 데이터는 스키마 `TRADE_COMPLIANCE_SYSTEM` 에 둔다.
+- 새 `TCS_` 테이블을 만들면 접속 계정 권한과 별칭도 함께 준다.
 - 객체 이름: `PK_<테이블>`, `UK_<테이블>_<컬럼>`, `IDX_<테이블>_<컬럼>`, `SEQ_<테이블>`, `VW_<이름>`
 - 컬럼은 표준 약어를 쓴다. 사전에 없는 약어는 먼저 아래 목록에 올리고 확인받는다.
 - 모든 테이블에 PK 를 둔다. 식별자는 `<대상>_ID`, 타입 `VARCHAR2(20 CHAR)`. 자식 테이블은 부모 PK 전체를 앞쪽에 승계하고 이름·타입·길이를 같게 한다.
@@ -49,7 +51,7 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 
 ### 채번
 
-- 대리키는 `FINAL_TEAM2.FN_GET_BIZ_ID('<테이블>')` 를 INSERT 전에 명시 호출해 받는다. 형식 `YYYYMMDD_NNNNNN` (Asia/Seoul). 컬럼 DEFAULT 로 채번하지 않는다.
+- 대리키는 `TRADE_COMPLIANCE_SYSTEM.FN_GET_BIZ_ID('<테이블>')` 를 INSERT 전에 명시 호출해 받는다. 형식 `YYYYMMDD_NNNNNN` (Asia/Seoul). 컬럼 DEFAULT 로 채번하지 않는다.
 - 새 테이블에는 `SEQ_<테이블>` 을 `START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 99999999999 NOCYCLE NOCACHE NOORDER` 로 만든다.
 - **NOCYCLE 예외 사유:** 원래 표준은 `CYCLE MAXVALUE 999999` 지만, 같은 날 999,999 건을 넘기면 같은 ID 가 다시 만들어진다. 번호를 다시 쓰지 않게 바꿨다. 100만 미만의 ID 형식은 같고, 그 이상은 번호가 늘어나며 20자를 넘지 않는다.
 
