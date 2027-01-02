@@ -2,7 +2,7 @@
 
 이 폴더에는 backend 가 쓰는 테이블을 만드는 SQL 이 있습니다. 스키마(schema)는 DB 에서 테이블 같은 객체를 묶어 두는 공간입니다.
 
-파일 이름 앞의 번호 순서대로 실행합니다. `01`, `05`, `09` ~ `11` 은 ADMIN 계정이, `02` ~ `04`, `06` ~ `08` 은 ACADEMY_USER 계정이, `12` 는 TRADE_COMPLIANCE_ASSISTANT 계정이 실행합니다. DB 접속 정보는 팀장에게 받습니다. 비밀 값은 이 폴더에 적지 않고, DB 접속 파일은 커밋하지 않습니다.
+파일 이름 앞의 번호 순서대로 실행합니다. `01` 과 `05` 는 ADMIN 계정이, `02` ~ `04`, `06` ~ `08` 은 ACADEMY_USER 계정이 실행합니다. DB 접속 정보는 팀장에게 받습니다. 비밀 값은 이 폴더에 적지 않고, DB 접속 파일은 커밋하지 않습니다.
 
 | 파일 | 하는 일 |
 |---|---|
@@ -14,12 +14,8 @@
 | `06_set_admin.sql` | 이미 가입한 계정을 관리자로 지정합니다 (필요할 때만) |
 | `07_create_member_otp.sql` | 관리자 OTP 테이블을 만듭니다 |
 | `08_reset_member_otp.sql` | 관리자 OTP 를 초기화합니다 (필요할 때만) |
-| `09_grant_trade_compliance_assistant.sql` | TRADE_COMPLIANCE_ASSISTANT 계정에 회원 테이블·시퀀스·ID 함수 권한을 줍니다 |
-| `10_create_synonym_trade_compliance_assistant.sql` | 그 계정에서 스키마 이름 없이 부를 별명을 만듭니다 |
-| `11_revoke_trade_compliance_assistant.sql` | `09`, `10` 을 되돌립니다 (필요할 때만) |
-| `12_check_trade_compliance_assistant.sql` | `09`, `10` 이 적용됐는지 조회로 확인합니다 |
 
-`FINAL_TEAM2` 에 새 테이블이나 시퀀스를 만들면 TRADE_COMPLIANCE_ASSISTANT 의 권한(`09`)과 별명(`10`), 되돌리기(`11`)도 함께 추가합니다.
+`FINAL_TEAM2` 에 새 테이블을 만들면 접속 계정 권한과 별칭도 함께 줘야 합니다.
 
 ## TEAM2_MBR (회원 정보)
 
