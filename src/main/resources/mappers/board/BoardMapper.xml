@@ -4,20 +4,34 @@
 
     <sql id="pageKey">BOARD_ID = #{boardId} AND BOARD_PAGE_ID = #{boardPageId}</sql>
 
+    <!-- 게시판의 메뉴에 준 권한을 회원의 역할 전체에서 모은다. 하나라도 'Y' 면 할 수 있다.
+         메뉴를 숨겨도(TCS_MENU.USE_YN) 권한은 바뀌지 않는다. 조회 권한이 없는 행은 빼고 모은다. -->
+    <sql id="permittedBoards">
+        SELECT B.BOARD_ID, B.BOARD_NM, B.BOARD_DESC,
+               MAX(CASE WHEN RM.CRT_YN = 'Y' THEN 1 ELSE 0 END) AS CAN_CREATE,
+               MAX(CASE WHEN RM.UPD_YN = 'Y' THEN 1 ELSE 0 END) AS CAN_UPDATE,
+               MAX(CASE WHEN RM.DEL_YN = 'Y' THEN 1 ELSE 0 END) AS CAN_DELETE
+          FROM TCS_BOARD B
+          JOIN TCS_MENU M ON M.MENU_URL = '/board/' || B.BOARD_ID
+          JOIN TCS_REL_ROLE_MENU RM ON RM.MENU_ID = M.MENU_ID AND RM.USE_YN = 'Y' AND RM.READ_YN = 'Y'
+          JOIN TCS_ROLE R ON R.ROLE_ID = RM.ROLE_ID AND R.USE_YN = 'Y'
+          JOIN TCS_REL_MBR_ROLE MR ON MR.ROLE_ID = RM.ROLE_ID AND MR.USE_YN = 'Y'
+         WHERE B.USE_YN = 'Y'
+           AND MR.MBR_ID = #{mbrId}
+    </sql>
+
     <select id="selectBoards" resultType="com.encore.team2.board.service.Board">
         /* BoardMapper.selectBoards */
-        SELECT BOARD_ID, BOARD_NM, BOARD_DESC
-          FROM TCS_BOARD
-         WHERE USE_YN = 'Y'
-         ORDER BY CREATE_DATE, BOARD_ID
+        <include refid="permittedBoards"/>
+         GROUP BY B.BOARD_ID, B.BOARD_NM, B.BOARD_DESC, M.SORT_NO
+         ORDER BY M.SORT_NO, B.BOARD_ID
     </select>
 
     <select id="selectBoard" resultType="com.encore.team2.board.service.Board">
         /* BoardMapper.selectBoard */
-        SELECT BOARD_ID, BOARD_NM, BOARD_DESC
-          FROM TCS_BOARD
-         WHERE BOARD_ID = #{boardId}
-           AND USE_YN = 'Y'
+        <include refid="permittedBoards"/>
+           AND B.BOARD_ID = #{boardId}
+         GROUP BY B.BOARD_ID, B.BOARD_NM, B.BOARD_DESC
     </select>
 
     <select id="selectPageNodes" resultType="com.encore.team2.board.service.BoardPageNode">

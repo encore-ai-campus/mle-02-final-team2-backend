@@ -60,7 +60,7 @@ class BoardDbTest {
     void pageLifecycle() throws Exception {
         String owner = login("owner");
         String other = login("other");
-        String boardId = JsonPath.read(ok(get("/api/boards"), owner), "$.data[0].boardId");
+        String boardId = BoardTestData.board(jdbc, true);
         String pages = "/api/boards/" + boardId + "/pages";
 
         String created = ok(json(post(pages), Map.of("title", "상위", "contentTxt", doc(LONG_TEXT))), owner);
@@ -111,7 +111,7 @@ class BoardDbTest {
         String owner = login("owner");
         String other = login("other");
         String admin = login("boss");
-        String boardId = JsonPath.read(ok(get("/api/boards"), owner), "$.data[0].boardId");
+        String boardId = BoardTestData.board(jdbc, true);
         String pages = "/api/boards/" + boardId + "/pages";
         String pageId = JsonPath.read(ok(json(post(pages), Map.of("title", "휴지통", "contentTxt", doc("a"))), owner),
                 "$.data.boardPageId");
@@ -127,6 +127,53 @@ class BoardDbTest {
         mvc.perform(post(pages + "/" + pageId + "/restore").header("Authorization", other))
                 .andExpect(status().isForbidden());
         ok(post(pages + "/" + pageId + "/restore"), admin);
+    }
+
+    @Test
+    void readOnlyBoardBlocksWritingByAddress() throws Exception {
+        String user = login("owner");
+        String admin = login("boss");
+        String notice = BoardTestData.board(jdbc, false);
+        String free = BoardTestData.board(jdbc, true);
+        String pages = "/api/boards/" + notice + "/pages";
+        Map<String, Object> body = Map.of("title", "공지", "contentTxt", doc("a"));
+
+        String boards = ok(get("/api/boards"), user);
+        assertEquals(Boolean.FALSE, JsonPath.<java.util.List<Boolean>>read(boards,
+                "$.data[?(@.boardId == '" + notice + "')].canCreate").get(0));
+        assertEquals(Boolean.TRUE, JsonPath.<java.util.List<Boolean>>read(boards,
+                "$.data[?(@.boardId == '" + free + "')].canCreate").get(0));
+
+        String pageId = JsonPath.read(ok(json(post(pages), body), admin), "$.data.boardPageId");
+        String page = pages + "/" + pageId;
+
+        // 일반 회원: 읽기와 댓글은 되고, 만들기·고치기·삭제·복구·첨부 삭제는 막힌다.
+        assertEquals(Boolean.FALSE, JsonPath.read(ok(get(page), user), "$.data.canDelete"));
+        ok(post(page + "/views"), user);
+        ok(json(post(page + "/comments"), Map.of("contentTxt", "댓글")), user);
+        ok(delete(page + "/comments/1"), user);
+        forbidden(json(post(pages), body), user);
+        forbidden(json(put(page), Map.of("title", "x", "contentTxt", doc("b"), "versionNo", 1)), user);
+        forbidden(delete(page + "?versionNo=1"), user);
+        forbidden(delete(page + "/attachments/1"), user);
+        ok(delete(page + "?versionNo=1"), admin);
+        forbidden(post(page + "/restore"), user);
+        mvc.perform(get(pages + "/deleted").header("Authorization", user))
+                .andExpect(jsonPath("$.data").isEmpty());
+        ok(post(page + "/restore"), admin);
+
+        // 다른 게시판 주소에 이 페이지 ID 를 넣어도 고칠 수 없다.
+        mvc.perform(json(put("/api/boards/" + free + "/pages/" + pageId),
+                        Map.of("title", "x", "contentTxt", doc("b"), "versionNo", 3)).header("Authorization", user))
+                .andExpect(status().isNotFound());
+
+        // 조회 권한이 없으면 게시판이 없는 것처럼 답한다.
+        jdbc.update("UPDATE TCS_REL_ROLE_MENU SET READ_YN = 'N' WHERE MENU_ID = 'TEST_BOARD_RO' AND ROLE_ID = 'ROLE_USER'");
+        mvc.perform(get(page).header("Authorization", user)).andExpect(status().isNotFound());
+    }
+
+    private void forbidden(MockHttpServletRequestBuilder request, String token) throws Exception {
+        mvc.perform(request.header("Authorization", token)).andExpect(status().isForbidden());
     }
 
     /** 가입시키고 바로 승인한 회원의 Authorization 값 */

@@ -39,16 +39,16 @@ public class BoardController {
         this.service = service;
     }
 
-    /** GET /api/boards — 게시판 목록 */
+    /** GET /api/boards — 내가 읽을 수 있는 게시판과 할 수 있는 일 */
     @GetMapping
-    public List<Board> boards() {
-        return service.selectBoards();
+    public List<Board> boards(@AuthenticationPrincipal Jwt jwt) {
+        return service.selectBoards(jwt.getSubject());
     }
 
     /** GET /api/boards/{boardId}/pages — 페이지 트리 */
     @GetMapping("/{boardId}/pages")
-    public List<BoardPageNode> tree(@PathVariable("boardId") String boardId) {
-        return service.selectPageTree(boardId);
+    public List<BoardPageNode> tree(@PathVariable("boardId") String boardId, @AuthenticationPrincipal Jwt jwt) {
+        return service.selectPageTree(boardId, jwt.getSubject());
     }
 
     /** GET /api/boards/{boardId}/pages/deleted — 내가 복구할 수 있는 삭제한 페이지 */
@@ -66,8 +66,9 @@ public class BoardController {
 
     /** POST .../{boardPageId}/views — 조회 수 1 증가. 저장 뒤 다시 읽을 때는 세지 않도록 읽기와 나눴다. */
     @PostMapping("/{boardId}/pages/{boardPageId}/views")
-    public void view(@PathVariable("boardId") String boardId, @PathVariable("boardPageId") String boardPageId) {
-        service.updateViewCnt(boardId, boardPageId);
+    public void view(@PathVariable("boardId") String boardId, @PathVariable("boardPageId") String boardPageId,
+            @AuthenticationPrincipal Jwt jwt) {
+        service.updateViewCnt(boardId, boardPageId, jwt.getSubject());
     }
 
     /** POST /api/boards/{boardId}/pages — 페이지 만들기 */

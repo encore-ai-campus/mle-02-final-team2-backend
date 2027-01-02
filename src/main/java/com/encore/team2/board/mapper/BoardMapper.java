@@ -19,10 +19,11 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface BoardMapper {
 
-    List<Board> selectBoards();
+    /** 회원에게 조회 권한이 있는 게시판(메뉴 순서) */
+    List<Board> selectBoards(@Param("mbrId") String mbrId);
 
-    /** 사용 중인 게시판. 없으면 null */
-    Board selectBoard(@Param("boardId") String boardId);
+    /** 사용 중이고 회원에게 조회 권한이 있는 게시판. 없으면 null */
+    Board selectBoard(@Param("boardId") String boardId, @Param("mbrId") String mbrId);
 
     List<BoardPageNode> selectPageNodes(@Param("boardId") String boardId);
 

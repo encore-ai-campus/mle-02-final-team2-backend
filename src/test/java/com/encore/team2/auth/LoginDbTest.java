@@ -135,7 +135,9 @@ class LoginDbTest {
         String body = mvc.perform(get("/api/menus").header("Authorization", token))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.data[*].menuId");
+        // 게시판 메뉴는 DB 에서 켜고 끄며 늘릴 수 있어, 로그인·권한 확인에서는 뺀다.
+        List<String> ids = JsonPath.read(body, "$.data[*].menuId");
+        return ids.stream().filter(id -> !id.startsWith("BOARD")).toList();
     }
 
     private String activeRoles(String mbrId) {

@@ -60,7 +60,7 @@ class BoardAttachDbTest {
     void attachLifecycle() throws Exception {
         String owner = login("owner");
         String other = login("other");
-        String boardId = JsonPath.read(ok(get("/api/boards"), owner), "$.data[0].boardId");
+        String boardId = BoardTestData.board(jdbc, true);
         String pages = "/api/boards/" + boardId + "/pages";
         String pageId = JsonPath.read(ok(post(pages).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("title", "첨부", "contentTxt", "{\"type\":\"doc\"}"))),
@@ -98,6 +98,10 @@ class BoardAttachDbTest {
 
         ok(delete(attaches + "/" + no), owner);
         mvc.perform(get(attaches + "/" + no).header("Authorization", owner)).andExpect(status().isNotFound());
+
+        // 조회만 되는 게시판에는 올릴 수 없고, 저장소에 보내기 전에 막는다.
+        String notice = "/api/boards/" + BoardTestData.board(jdbc, false) + "/pages";
+        reject(upload(notice + "/" + pageId + "/attachments", "x.png", png), owner, 403, "FORBIDDEN");
 
         // 30개가 차면 더 올리지 못한다.
         for (int i = 0; i < 30; i++) {

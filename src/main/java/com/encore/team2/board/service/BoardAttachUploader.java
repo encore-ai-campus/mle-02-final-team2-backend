@@ -51,7 +51,7 @@ public class BoardAttachUploader {
         if (!type.matches(head)) {
             throw unsupported();
         }
-        service.selectUploadCheck(boardId, boardPageId, length);
+        service.selectUploadCheck(boardId, boardPageId, length, mbrId);
         // 저장 키에는 원본 이름을 넣지 않는다.
         String key = "board/" + boardId + "/" + boardPageId + "/" + UUID.randomUUID();
         storage.put(key, new SequenceInputStream(new ByteArrayInputStream(head), body), length);
