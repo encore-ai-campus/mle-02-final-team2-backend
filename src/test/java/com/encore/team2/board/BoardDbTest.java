@@ -32,7 +32,8 @@ import tools.jackson.databind.ObjectMapper;
  * TEAM2_DB_TEST=true 와 SPRING_DATASOURCE_* 환경 변수가 있을 때만 실행한다. 구글 검증만 대신한다.
  */
 @EnabledIfEnvironmentVariable(named = "TEAM2_DB_TEST", matches = "true")
-@SpringBootTest(properties = {"app.secret-file=none", "app.security.jwt.secret=" + BoardDbTest.SECRET})
+@SpringBootTest(properties = {"app.secret-file=none", "app.security.jwt.secret=" + BoardDbTest.SECRET,
+        "app.admin.emails=boss@example.com"})
 @ActiveProfiles("db")
 @AutoConfigureMockMvc
 @Transactional
@@ -103,6 +104,29 @@ class BoardDbTest {
         String comments = ok(get(parent + "/comments"), owner);
         assertEquals(Boolean.TRUE, JsonPath.read(comments, "$.data[0].deleted"));
         assertEquals("답글", JsonPath.read(comments, "$.data[1].contentTxt"));
+    }
+
+    @Test
+    void trashShowsOnlyRestorablePages() throws Exception {
+        String owner = login("owner");
+        String other = login("other");
+        String admin = login("boss");
+        String boardId = JsonPath.read(ok(get("/api/boards"), owner), "$.data[0].boardId");
+        String pages = "/api/boards/" + boardId + "/pages";
+        String pageId = JsonPath.read(ok(json(post(pages), Map.of("title", "휴지통", "contentTxt", doc("a"))), owner),
+                "$.data.boardPageId");
+        ok(delete(pages + "/" + pageId + "?versionNo=1"), owner);
+
+        String mine = "$.data[?(@.boardPageId == '" + pageId + "')]";
+        mvc.perform(get(pages + "/deleted").header("Authorization", owner))
+                .andExpect(jsonPath(mine).isNotEmpty());
+        mvc.perform(get(pages + "/deleted").header("Authorization", other))
+                .andExpect(jsonPath(mine).isEmpty());
+        mvc.perform(get(pages + "/deleted").header("Authorization", admin))
+                .andExpect(jsonPath(mine).isNotEmpty());
+        mvc.perform(post(pages + "/" + pageId + "/restore").header("Authorization", other))
+                .andExpect(status().isForbidden());
+        ok(post(pages + "/" + pageId + "/restore"), admin);
     }
 
     /** 가입시키고 바로 승인한 회원의 Authorization 값 */
