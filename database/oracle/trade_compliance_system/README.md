@@ -41,7 +41,7 @@
 업무 ID 는 `YYYYMMDD_NNNNNN` 모양(날짜와 번호)의 식별 값입니다.
 
 - `TRADE_COMPLIANCE_SYSTEM.FN_GET_BIZ_ID('<테이블>')` 를 INSERT(행 추가) 전에 직접 호출합니다. 컬럼 기본값(DEFAULT)으로 번호를 만들지 않습니다.
-- 원래 설계 표준인 `CYCLE MAXVALUE 999999` 대신 `NOCYCLE MAXVALUE 99999999999` 를 씁니다. CYCLE(끝 번호 뒤에 처음으로 돌아감)은 같은 날 999,999 건을 넘기면 같은 ID 가 다시 나오기 때문입니다.
+- 시퀀스는 `MINVALUE 1 MAXVALUE 999999 CYCLE NOCACHE NOORDER` 입니다. CYCLE 은 끝 번호 뒤에 처음으로 돌아가는 설정입니다. 날짜가 앞에 붙으므로 다른 날짜의 ID 와는 겹치지 않습니다. 같은 날 한 시퀀스에서 999,999 건을 넘게 발급하는 설계는 따로 정합니다.
 - 시퀀스를 다시 만들거나 데이터를 옮길 때는 다음 값이 기존 최대 번호보다 커야 합니다.
 
 ## 약어
