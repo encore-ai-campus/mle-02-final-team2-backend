@@ -1,7 +1,7 @@
 -- 공통 채번 함수. 실행 계정: ADMIN
 -- 입력: 테이블 이름. 시퀀스: SEQ_<테이블 이름>. 반환: YYYYMMDD_NNNNNN (Asia/Seoul)
--- 번호가 6자리를 넘으면 자르지 않고 늘린다 (최대 11자리, 전체 20자). 시퀀스가 NOCYCLE 이라 ID 는 겹치지 않는다.
--- 오류 번호: -20801 입력 형식, -20802 테이블 또는 시퀀스 없음, -20804 번호 범위 초과
+-- 시퀀스는 1 ~ 999999 를 순환(CYCLE)한다. 날짜가 앞에 붙으므로 다른 날짜의 ID 와는 겹치지 않는다.
+-- 오류 번호: -20801 입력 형식, -20802 테이블 또는 시퀀스 없음, -20804 번호가 6자리 범위를 벗어남
 CREATE OR REPLACE FUNCTION TRADE_COMPLIANCE_SYSTEM.FN_GET_BIZ_ID (P_TABLE_NAME IN VARCHAR2)
 RETURN VARCHAR2
 AUTHID DEFINER
@@ -9,7 +9,6 @@ IS
     V_SEQ    VARCHAR2(128 CHAR);
     V_COUNT  PLS_INTEGER;
     V_NEXT   NUMBER;
-    V_NO     VARCHAR2(40 CHAR);
 BEGIN
     IF P_TABLE_NAME IS NULL OR NOT REGEXP_LIKE(P_TABLE_NAME, '^TCS_[A-Z0-9_]{1,120}$') THEN
         RAISE_APPLICATION_ERROR(-20801, 'FN_GET_BIZ_ID: 테이블 이름 형식이 올바르지 않습니다.');
@@ -25,10 +24,9 @@ BEGIN
     END IF;
 
     EXECUTE IMMEDIATE 'SELECT TRADE_COMPLIANCE_SYSTEM.' || DBMS_ASSERT.ENQUOTE_NAME(V_SEQ, FALSE) || '.NEXTVAL FROM DUAL' INTO V_NEXT;
-    V_NO := TO_CHAR(V_NEXT);
-    IF LENGTH(V_NO) > 11 THEN
-        RAISE_APPLICATION_ERROR(-20804, 'FN_GET_BIZ_ID: 번호가 11자리를 넘었습니다: ' || V_SEQ);
+    IF V_NEXT < 1 OR V_NEXT > 999999 THEN
+        RAISE_APPLICATION_ERROR(-20804, 'FN_GET_BIZ_ID: 시퀀스 값이 6자리 범위를 벗어났습니다: ' || V_SEQ);
     END IF;
-    RETURN TO_CHAR(SYSTIMESTAMP AT TIME ZONE 'Asia/Seoul', 'YYYYMMDD') || '_' || LPAD(V_NO, GREATEST(LENGTH(V_NO), 6), '0');
+    RETURN TO_CHAR(SYSTIMESTAMP AT TIME ZONE 'Asia/Seoul', 'YYYYMMDD') || '_' || LPAD(TO_CHAR(V_NEXT), 6, '0');
 END FN_GET_BIZ_ID;
 /

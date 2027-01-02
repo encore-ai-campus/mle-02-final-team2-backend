@@ -52,8 +52,8 @@ MLE 2기 최종 프로젝트 2팀의 웹 서비스다. 주제별 기능은 아�
 ### 채번
 
 - 대리키는 `TRADE_COMPLIANCE_SYSTEM.FN_GET_BIZ_ID('<테이블>')` 를 INSERT 전에 명시 호출해 받는다. 형식 `YYYYMMDD_NNNNNN` (Asia/Seoul). 컬럼 DEFAULT 로 채번하지 않는다.
-- 새 테이블에는 `SEQ_<테이블>` 을 `START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 99999999999 NOCYCLE NOCACHE NOORDER` 로 만든다.
-- **NOCYCLE 예외 사유:** 원래 표준은 `CYCLE MAXVALUE 999999` 지만, 같은 날 999,999 건을 넘기면 같은 ID 가 다시 만들어진다. 번호를 다시 쓰지 않게 바꿨다. 100만 미만의 ID 형식은 같고, 그 이상은 번호가 늘어나며 20자를 넘지 않는다.
+- 새 테이블에는 `SEQ_<테이블>` 을 `START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 999999 CYCLE NOCACHE NOORDER` 로 만든다.
+- ID 앞에 년월일이 붙으므로 시퀀스가 순환해도 다른 날짜의 ID 와 겹치지 않는다. 같은 날 한 시퀀스에서 999,999 건을 넘게 발급하는 설계는 따로 정한다.
 
 ### 약어
 
