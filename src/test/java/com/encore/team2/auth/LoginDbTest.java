@@ -1,5 +1,6 @@
 package com.encore.team2.auth;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,6 +40,9 @@ class LoginDbTest {
 
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @MockitoBean
     private GoogleTokenVerifier googleTokenVerifier;
@@ -70,6 +75,9 @@ class LoginDbTest {
         String adminToken = "Bearer " + JsonPath.<String>read(admin, "$.data.accessToken");
         String userToken = "Bearer " + JsonPath.<String>read(user, "$.data.accessToken");
         String userId = JsonPath.read(user, "$.data.member.mbrId");
+        // 권한 매핑에도 함께 기록된다.
+        assertEquals("ROLE_ADMIN,ROLE_USER", activeRoles(JsonPath.read(admin, "$.data.member.mbrId")));
+        assertEquals("ROLE_USER", activeRoles(userId));
 
         mvc.perform(get("/api/admin/members").header("Authorization", userToken))
                 .andExpect(status().isForbidden())
@@ -91,6 +99,11 @@ class LoginDbTest {
                 .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
         mvc.perform(post("/api/admin/members/" + userId + "/reject").header("Authorization", verifiedToken))
                 .andExpect(jsonPath("$.data.aprvStatusCd").value("REJECTED"));
+    }
+
+    private String activeRoles(String mbrId) {
+        return jdbc.queryForObject("SELECT LISTAGG(ROLE_ID, ',') WITHIN GROUP (ORDER BY ROLE_ID) "
+                + "FROM TCS_REL_MBR_ROLE WHERE MBR_ID = ? AND USE_YN = 'Y'", String.class, mbrId);
     }
 
     /** OTP 를 등록(setup, confirm)한 뒤 다시 확인(verify)해 받은 Authorization 값을 돌려준다. */

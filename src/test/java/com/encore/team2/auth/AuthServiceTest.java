@@ -3,6 +3,7 @@ package com.encore.team2.auth;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -17,6 +18,7 @@ import com.encore.team2.common.exception.ApiException;
 import com.encore.team2.config.AdminProperties;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 /** 회원 조회·가입 흐름과 잘못된 구글 토큰 거부를 DB 없이 확인한다. */
 class AuthServiceTest {
@@ -58,6 +60,18 @@ class AuthServiceTest {
         when(mapper.selectBySub("sub-1")).thenReturn(member);
         service.syncMember(user);
         verify(mapper).updateNotAdmin(member.mbrId());
+    }
+
+    @Test
+    void rolesAreWrittenAfterAdminSync() {
+        when(mapper.updateLogin("sub-1", "a@example.com", "이름")).thenReturn(1);
+        when(mapper.selectBySub("sub-1")).thenReturn(member);
+
+        service.syncMember(user);
+
+        InOrder order = inOrder(mapper);
+        order.verify(mapper).updateNotAdmin(member.mbrId());
+        order.verify(mapper).mergeRoles(member.mbrId());
     }
 
     @Test

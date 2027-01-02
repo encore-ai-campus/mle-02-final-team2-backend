@@ -62,6 +62,29 @@
            AND ROLE_CD = 'ADMIN'
     </update>
 
+    <!-- ROLE_CD 를 TCS_REL_MBR_ROLE 에도 기록한다. 관리자가 아니게 되면 행을 지우지 않고 USE_YN 을 'N' 으로 바꾼다. -->
+    <update id="mergeRoles">
+        /* MemberMapper.mergeRoles */
+        MERGE INTO TCS_REL_MBR_ROLE T
+        USING (SELECT MBR_ID, 'ROLE_USER' AS ROLE_ID, 'Y' AS USE_YN, MBR_ID AS USER_ID
+                 FROM TCS_MBR
+                WHERE MBR_ID = #{mbrId}
+                UNION ALL
+               SELECT M.MBR_ID, 'ROLE_ADMIN', CASE WHEN M.ROLE_CD = 'ADMIN' THEN 'Y' ELSE 'N' END, 'SYSTEM_CONFIG'
+                 FROM TCS_MBR M
+                WHERE M.MBR_ID = #{mbrId}
+                  AND (M.ROLE_CD = 'ADMIN'
+                       OR EXISTS (SELECT 1 FROM TCS_REL_MBR_ROLE R
+                                   WHERE R.MBR_ID = M.MBR_ID AND R.ROLE_ID = 'ROLE_ADMIN'))) S
+           ON (T.MBR_ID = S.MBR_ID AND T.ROLE_ID = S.ROLE_ID)
+         WHEN MATCHED THEN
+              UPDATE SET T.USE_YN = S.USE_YN, T.UPDATE_DATE = SYSTIMESTAMP, T.UPDATE_USER_ID = S.USER_ID
+               WHERE T.USE_YN != S.USE_YN
+         WHEN NOT MATCHED THEN
+              INSERT (MBR_ID, ROLE_ID, USE_YN, CREATE_USER_ID, UPDATE_USER_ID)
+              VALUES (S.MBR_ID, S.ROLE_ID, S.USE_YN, S.USER_ID, S.USER_ID)
+    </update>
+
     <select id="selectList" resultType="com.encore.team2.admin.service.MemberSummary">
         /* MemberMapper.selectList */
         SELECT MBR_ID, EML, MBR_NM, CREATE_DATE, LAST_LGN_AT, APRV_STATUS_CD, ROLE_CD

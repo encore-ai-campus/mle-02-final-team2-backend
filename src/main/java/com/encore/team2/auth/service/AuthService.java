@@ -50,6 +50,8 @@ public class AuthService {
         int changed = adminProperties.contains(user.email())
                 ? memberMapper.updateAdmin(member.mbrId())
                 : memberMapper.updateNotAdmin(member.mbrId());
+        // 같은 트랜잭션에서 권한 매핑에도 기록한다. 로그인할 때마다 맞추므로 빠진 행은 다시 채워진다.
+        memberMapper.mergeRoles(member.mbrId());
         return changed == 0 ? member : memberMapper.selectById(member.mbrId());
     }
 
