@@ -113,7 +113,6 @@ src/main/java/com/encore/team2/
   common/    공통 응답, 예외, 유틸
 src/main/resources/             설정 파일, SQL (MyBatis XML)
 src/test/                       테스트
-database/oracle/trade_compliance_system/    테이블 만드는 SQL
 deploy/nginx/                   웹 서버 로그 설정
 docs/                           주석 가이드
 ```
@@ -266,9 +265,9 @@ Java 코드가 아닌 파일을 둡니다.
 
 **다른 패키지와의 연결:** `config` 가 설정을 읽고, `auth`·`admin` 의 `mapper` 가 XML 의 SQL 을 실행합니다. 서버가 시작할 때 설정을 먼저 읽고, DB 가 필요한 요청에서 SQL 이 실행됩니다.
 
-테이블을 만드는 SQL 은 [database 안내](database/oracle/trade_compliance_system/README.md), 웹 서버 로그 설정은 [nginx 안내](deploy/nginx/README.md)에 있습니다.
+DB 구조는 팀 ERD 를 참고합니다. 웹 서버 로그 설정은 [nginx 안내](deploy/nginx/README.md)에 있습니다.
 
-DB 스키마는 회원·권한·OTP 같은 공통 데이터를 두는 `TRADE_COMPLIANCE_SYSTEM` 이고, 테이블 접두어는 스키마 이름 앞글자인 `TCS_` 입니다. 새 `TCS_` 테이블을 만들면 접속 계정 권한과 별명(Synonym)도 함께 줘야 합니다.
+DB 스키마는 회원·권한·OTP 같은 공통 데이터를 두는 `TRADE_COMPLIANCE_SYSTEM` 이고, 테이블 접두어는 스키마 이름 앞글자인 `TCS_` 입니다. 새 `TCS_` 테이블의 권한과 별명(Synonym) 규칙은 [AGENTS.md](AGENTS.md) 에 있습니다.
 
 ## API
 
@@ -317,7 +316,7 @@ API 는 화면이 이 서버에 요청을 보내는 주소입니다. "누가" �
    ```
 
 3. 복사한 파일을 열어 아래 [설정 키](#설정-키)의 값을 채웁니다. 파일은 영문·숫자(ASCII)로 저장하고, 경로를 적을 때는 `/` 를 씁니다.
-4. DB 를 쓰려면 `spring.profiles.active=db` 줄의 주석을 풉니다. DB 접속 정보는 팀장에게 받습니다. [테이블](database/oracle/trade_compliance_system/README.md)이 만들어져 있어야 합니다.
+4. DB 를 쓰려면 `spring.profiles.active=db` 줄의 주석을 풉니다. DB 접속 정보는 팀장에게 받습니다. 테이블이 만들어져 있어야 합니다. DB 구조는 팀 ERD 를 참고합니다.
 5. 위 위치에 두었다면 서버가 자동으로 읽습니다. 다른 위치에 두었다면 환경 변수(프로그램 밖에서 넣어 주는 설정 값) `TEAM2_SECRET_FILE` 에 파일 경로를 지정한 뒤 실행합니다.
 
    ```bash
