@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.encore.team2.board.mapper.BoardAttachMapper">
+
+    <sql id="pageKey">BOARD_ID = #{boardId} AND BOARD_PAGE_ID = #{boardPageId}</sql>
+
+    <sql id="attachColumns">
+        SELECT A.ATTACH_NO, A.ORIGINAL_FILE_NM, A.STORAGE_KEY, A.FILE_SIZE, A.MIME_TYPE, A.CREATE_USER_ID,
+               M.MBR_NM AS CREATE_USER_NM, A.CREATE_DATE
+          FROM TCS_BOARD_PAGE_ATTACH A
+          LEFT JOIN TCS_MBR M ON M.MBR_ID = A.CREATE_USER_ID
+         WHERE A.BOARD_ID = #{boardId}
+           AND A.BOARD_PAGE_ID = #{boardPageId}
+           AND A.DEL_YN = 'N'
+    </sql>
+
+    <select id="selectAttaches" resultType="com.encore.team2.board.service.BoardAttach">
+        /* BoardAttachMapper.selectAttaches */
+        <include refid="attachColumns"/>
+         ORDER BY A.ATTACH_NO
+    </select>
+
+    <select id="selectAttach" resultType="com.encore.team2.board.service.BoardAttach">
+        /* BoardAttachMapper.selectAttach */
+        <include refid="attachColumns"/>
+           AND A.ATTACH_NO = #{attachNo}
+    </select>
+
+    <select id="selectAttachCnt" resultType="int" useCache="false" flushCache="true">
+        /* BoardAttachMapper.selectAttachCnt */
+        SELECT COUNT(*)
+          FROM TCS_BOARD_PAGE_ATTACH
+         WHERE <include refid="pageKey"/>
+           AND DEL_YN = 'N'
+    </select>
+
+    <select id="selectTotalSize" resultType="long" useCache="false" flushCache="true">
+        /* BoardAttachMapper.selectTotalSize */
+        SELECT NVL(SUM(FILE_SIZE), 0)
+          FROM TCS_BOARD_PAGE_ATTACH
+    </select>
+
+    <select id="selectNextAttachNo" resultType="int" useCache="false" flushCache="true">
+        /* BoardAttachMapper.selectNextAttachNo */
+        SELECT NVL(MAX(ATTACH_NO), 0) + 1
+          FROM TCS_BOARD_PAGE_ATTACH
+         WHERE <include refid="pageKey"/>
+    </select>
+
+    <insert id="insertAttach">
+        /* BoardAttachMapper.insertAttach */
+        INSERT INTO TCS_BOARD_PAGE_ATTACH
+               (BOARD_ID, BOARD_PAGE_ID, ATTACH_NO, ORIGINAL_FILE_NM, STORAGE_KEY, FILE_SIZE, MIME_TYPE,
+                CREATE_USER_ID, UPDATE_USER_ID)
+        VALUES (#{boardId}, #{boardPageId}, #{attachNo}, #{originalFileNm}, #{storageKey}, #{fileSize}, #{mimeType},
+                #{mbrId}, #{mbrId})
+    </insert>
+
+    <update id="updateAttachDeleted">
+        /* BoardAttachMapper.updateAttachDeleted */
+        UPDATE TCS_BOARD_PAGE_ATTACH
+           SET DEL_YN = 'Y',
+               UPDATE_DATE = SYSTIMESTAMP,
+               UPDATE_USER_ID = #{mbrId}
+         WHERE <include refid="pageKey"/>
+           AND ATTACH_NO = #{attachNo}
+    </update>
+</mapper>

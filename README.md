@@ -208,6 +208,10 @@ OTP 확인 요청은 다음 순서로 지나갑니다.
 | `service/BoardService.java` | 저장 충돌, 삭제·복구 권한, 버전 이력, 댓글 규칙을 처리합니다 |
 | `service/Board*.java` | 조회 결과와 요청 값을 담습니다 |
 | `mapper/BoardMapper.java` | 게시판 테이블(`TCS_BOARD*`)을 읽고 씁니다 |
+| `controller/BoardAttachController.java` | 첨부 API 를 받고 파일을 중계합니다 |
+| `service/BoardAttachService.java`, `BoardAttachUploader.java` | 첨부 한도·권한과 올리는 순서를 처리합니다 |
+| `service/BoardStorage.java` | Object Storage 에 파일을 올리고 읽습니다 |
+| `service/AttachType.java` | 받는 확장자와 파일 앞부분을 확인합니다 |
 
 ### system: 상태 확인
 
@@ -233,6 +237,7 @@ OTP 확인 요청은 다음 순서로 지나갑니다.
 | `JwtProperties.java`, `OtpProperties.java`, `AdminProperties.java`, `FastApiProperties.java` | 설정 값을 읽고 올바른지 확인합니다 |
 | `FastApiConfig.java` | AI 서버 설정을 등록합니다 |
 | `SecretConfigCheck.java` | DB 를 켰는데 필요한 설정이 없으면 시작을 멈춥니다 |
+| `StorageConfig.java`, `StorageProperties.java` | 첨부 저장소 주소(`app.storage.par-url`, 비밀값)를 읽습니다 |
 | `TransactionAspectConfig.java` | 메서드 이름에 따라 트랜잭션을 겁니다 |
 | `MyBatisConfig.java` | DB 조회 결과의 이름 형식을 맞춥니다 |
 | `RequestIdFilter.java`, `RequestLoggingConfig.java` | 요청마다 ID 를 붙이고 경로를 로그(서버의 동작 기록)에 남깁니다 |
@@ -273,6 +278,7 @@ Java 코드가 아닌 파일을 둡니다.
 | `application-secret.properties.sample` | 비밀 설정 파일의 빈 예시입니다 |
 | `mappers/auth/MemberMapper.xml`, `mappers/admin/OtpMapper.xml` | `mapper` 가 실행하는 SQL 입니다 |
 | `mappers/board/BoardMapper.xml` | 게시판 SQL 입니다 |
+| `mappers/board/BoardAttachMapper.xml` | 첨부 SQL 입니다 |
 | `logback-spring.xml`, `spy.properties` | 로그 출력 방식입니다 |
 
 **다른 패키지와의 연결:** `config` 가 설정을 읽고, `auth`·`admin` 의 `mapper` 가 XML 의 SQL 을 실행합니다. 서버가 시작할 때 설정을 먼저 읽고, DB 가 필요한 요청에서 SQL 이 실행됩니다.
@@ -299,6 +305,7 @@ API 는 화면이 이 서버에 요청을 보내는 주소입니다. "누가" �
 | `GET .../{pageId}/versions[/{versionNo}]` | 승인 회원 | 버전 이력 |
 | `GET`·`POST .../{pageId}/comments`, `DELETE .../comments/{commentNo}` | 승인 회원 (삭제는 작성자·관리자) | 댓글 |
 | `POST .../{pageId}/views` | 승인 회원 | 조회 수 증가 |
+| `GET`·`POST .../{pageId}/attachments`, `GET`·`DELETE .../attachments/{attachNo}` | 승인 회원 (삭제는 올린 사람·관리자) | 첨부 목록·올리기·받기·삭제. 파일당 10MB, 페이지당 30개 |
 | `GET /api/trade/sources` | 승인 회원 | 근거 자료의 출처 |
 | `POST /api/trade/photos` | 승인 회원 | 사진에서 품명·재질·용도 읽기 |
 | `GET /api/admin/otp` | 관리자 | OTP 등록·확인 여부 |
