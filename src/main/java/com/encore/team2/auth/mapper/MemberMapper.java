@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * 회원(TEAM2_MBR) Mapper. SQL 은 resources/mappers/auth/MemberMapper.xml 에 있다.
+ * 회원(TCS_MBR) Mapper. SQL 은 resources/mappers/auth/MemberMapper.xml 에 있다.
  *
  * @since 2026. 12. 31
  */
