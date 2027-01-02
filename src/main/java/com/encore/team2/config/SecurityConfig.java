@@ -77,6 +77,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
                         // 승인 대기·거절 회원도 자신의 상태는 확인할 수 있다.
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        // 메뉴 목록: 승인된 회원만
+                        .requestMatchers(HttpMethod.GET, "/api/menus").access(members.approved())
                         // 관리자 OTP 등록·확인: OTP 전에 불러야 하므로 관리자 여부만 확인한다.
                         .requestMatchers(HttpMethod.GET, "/api/admin/otp").access(members.adminWithoutOtp())
                         .requestMatchers(HttpMethod.POST, "/api/admin/otp/setup", "/api/admin/otp/confirm",

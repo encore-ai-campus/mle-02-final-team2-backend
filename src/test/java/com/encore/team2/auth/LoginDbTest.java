@@ -12,6 +12,7 @@ import com.encore.team2.auth.service.GoogleTokenVerifier;
 import com.encore.team2.auth.service.GoogleUser;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,6 +83,11 @@ class LoginDbTest {
         mvc.perform(get("/api/admin/members").header("Authorization", userToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("APPROVAL_PENDING"));
+        mvc.perform(get("/api/menus").header("Authorization", userToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("APPROVAL_PENDING"));
+        // 메뉴는 권한에 따라 다르다. 하위 메뉴는 상위 메뉴 다음에 온다.
+        assertEquals(List.of("MAIN", "ADMIN", "ADMIN_MEMBER"), menuIds(adminToken));
         // 관리자도 OTP 를 등록하고 확인한 토큰이 있어야 회원 관리를 할 수 있다.
         mvc.perform(get("/api/admin/members").header("Authorization", adminToken))
                 .andExpect(status().isForbidden())
@@ -94,11 +100,42 @@ class LoginDbTest {
         mvc.perform(post("/api/admin/members/" + userId + "/approve").header("Authorization", verifiedToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.aprvStatusCd").value("APPROVED"));
+        assertEquals(List.of("MAIN"), menuIds(userToken));
         mvc.perform(get("/api/admin/members").header("Authorization", userToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
         mvc.perform(post("/api/admin/members/" + userId + "/reject").header("Authorization", verifiedToken))
                 .andExpect(jsonPath("$.data.aprvStatusCd").value("REJECTED"));
+    }
+
+    @Test
+    void adminIsDecidedByRoleMappingNotRoleCode() throws Exception {
+        when(googleTokenVerifier.verify("admin"))
+                .thenReturn(new GoogleUser("db-test-admin", "db-test-admin@example.com", "관리자"));
+        when(googleTokenVerifier.verify("other"))
+                .thenReturn(new GoogleUser("db-test-other", "d@example.com", "회원"));
+        String admin = login("admin");
+        String token = "Bearer " + JsonPath.<String>read(admin, "$.data.accessToken");
+
+        // ROLE_CD 는 ADMIN 그대로 두고 매핑만 끈다.
+        jdbc.update("UPDATE TCS_REL_MBR_ROLE SET USE_YN = 'N' WHERE MBR_ID = ? AND ROLE_ID = 'ROLE_ADMIN'",
+                JsonPath.<String>read(admin, "$.data.member.mbrId"));
+        // 테스트는 한 트랜잭션이라 MyBatis 캐시가 남는다. 다른 계정의 로그인(쓰기)으로 비운다.
+        login("other");
+
+        mvc.perform(get("/api/auth/me").header("Authorization", token))
+                .andExpect(jsonPath("$.data.roleCd").value("USER"));
+        mvc.perform(get("/api/admin/members").header("Authorization", token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+        assertEquals(List.of("MAIN"), menuIds(token));
+    }
+
+    private List<String> menuIds(String token) throws Exception {
+        String body = mvc.perform(get("/api/menus").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.data[*].menuId");
     }
 
     private String activeRoles(String mbrId) {

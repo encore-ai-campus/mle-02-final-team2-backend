@@ -107,6 +107,7 @@ sequenceDiagram
 src/main/java/com/encore/team2/
   auth/      구글 로그인, 회원, 토큰 발급
   admin/     회원 승인·거절, 관리자 OTP
+  menu/      권한에 따른 메뉴 조회
   trade/     질문·사진을 AI 서버에 전달
   system/    상태 확인
   config/    보안, 트랜잭션, 설정 값
@@ -278,6 +279,7 @@ API 는 화면이 이 서버에 요청을 보내는 주소입니다. "누가" �
 | `GET /api/health` | 누구나 | 상태 확인 |
 | `POST /api/auth/google` | 누구나 | 구글 ID 토큰으로 로그인 |
 | `GET /api/auth/me` | 로그인 | 내 정보 |
+| `GET /api/menus` | 승인 회원 | 내 권한으로 볼 수 있는 메뉴 |
 | `POST /api/trade/jobs` | 승인 회원 | 질문 접수 (202) |
 | `GET /api/trade/jobs/{jobId}` | 승인 회원 | 내 작업의 상태와 결과 |
 | `GET /api/trade/sources` | 승인 회원 | 근거 자료의 출처 |

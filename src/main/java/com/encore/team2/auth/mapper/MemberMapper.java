@@ -36,7 +36,7 @@ public interface MemberMapper {
     /** 설정에서 빠진 계정의 관리자 권한을 없앤다. */
     int updateNotAdmin(@Param("mbrId") String mbrId);
 
-    /** 회원의 ROLE_CD 를 권한 매핑(TCS_REL_MBR_ROLE)에도 맞춘다. 권한 판정은 아직 ROLE_CD 로 한다. */
+    /** 회원의 ROLE_CD 를 권한 매핑(TCS_REL_MBR_ROLE)에도 맞춘다. 조회와 권한 판정은 이 매핑을 기준으로 한다. */
     int mergeRoles(@Param("mbrId") String mbrId);
 
     /** 회원 목록. status 가 null 이면 전체 */
